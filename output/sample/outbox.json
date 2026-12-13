@@ -1,0 +1,53 @@
+{
+  "as_of": "2026-12-12",
+  "drafts": [
+    {
+      "id": "dana-wu",
+      "for": "Dana Wu",
+      "to": [],
+      "needs_recipient": true,
+      "subject": "16 candidates waiting on you (as of 12 Dec 2026)",
+      "body": "Hi Dana,\n\nThese candidates have been waiting too long for their next step, as of 12 Dec 2026:\n\n- No movement in \"Interview Scheduled\": 5\n- Finished assessment, nobody has called: 4\n- Offer unanswered: 3\n- Has a score, still marked Send Assessment: 2\n- No movement in \"Send Assessment\": 1\n- Already has a score, still marked New candidate: 1\n\nWaiting longest:\n\n1. Kai Lopez, Office Assistant: Interview Scheduled, 32 days\n   No movement in \"Interview Scheduled\"\n   Next step: Confirm the interview happened and record the outcome\n\n2. Pia Patel, Customer Service Rep: Offer Sent, 31 days\n   Offer unanswered\n   Next step: Call the candidate about the offer\n\n3. Ana Kim, Customer Service Rep: Send Assessment, 31 days\n   Has a score, still marked Send Assessment\n   Next step: Review the score and move them to the right stage\n\n4. Sam Santos, Office Assistant: Interview Scheduled, 28 days\n   No movement in \"Interview Scheduled\"\n   Next step: Confirm the interview happened and record the outcome\n\n5. Dev Garcia, Customer Service Rep: Offer Sent, 27 days\n   Offer unanswered\n   Next step: Call the candidate about the offer\n\n6. Carla Garcia, Office Assistant: Offer Sent, 24 days\n   Offer unanswered\n   Next step: Call the candidate about the offer\n\n7. Omar Patel, Office Assistant: Assessment Completed, 23 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n\n8. Tara Lee, Office Assistant: Send Assessment, 23 days\n   No movement in \"Send Assessment\"\n   Next step: Send the assessment, or remind them to finish it\n\n9. Ana Patel, Customer Service Rep: Interview Scheduled, 21 days\n   No movement in \"Interview Scheduled\"\n   Next step: Confirm the interview happened and record the outcome\n\n10. Ivan Santos, Office Assistant: Assessment Completed, 16 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n   Also applied: Plumber, Interview Scheduled\n\n...and 6 more in the attached sheet.\n\nThe full list, with a suggested next step for each person, is in the attached sheet. Please reply with any updates so I can keep the tracker current.\n\nThanks,\nOffice Manager\n",
+      "attachments": [
+        {
+          "filename": "dana-wu.xlsx",
+          "path": "attachments/dana-wu.xlsx",
+          "sha256": "908377140dc1a6616ab27dad5a813322b7415795c8bbcfac6f3ead3a7734aba3"
+        }
+      ],
+      "eml": "drafts/dana-wu.eml"
+    },
+    {
+      "id": "mike-torres",
+      "for": "Mike Torres",
+      "to": [],
+      "needs_recipient": true,
+      "subject": "7 candidates waiting on you (as of 12 Dec 2026)",
+      "body": "Hi Mike,\n\nThese candidates have been waiting too long for their next step, as of 12 Dec 2026:\n\n- Invited to interview, never booked: 2\n- No movement in \"Send Assessment\": 2\n- Finished assessment, nobody has called: 2\n- No movement in \"Interview Scheduled\": 1\n\nWaiting longest:\n\n1. Kai Brown, Plumber: Interview Requested, 31 days\n   Invited to interview, never booked\n   Next step: Agree a time and book the interview\n\n2. Hana Lee, HVAC Technician: Send Assessment, 30 days\n   No movement in \"Send Assessment\"\n   Next step: Send the assessment, or remind them to finish it\n\n3. Rosa Lopez, HVAC Technician: Assessment Completed, 30 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n   Also applied: Plumber, status unclear\n\n4. Lena Lee, Plumber: Interview Requested, 27 days\n   Invited to interview, never booked\n   Next step: Agree a time and book the interview\n   Also applied: HVAC Technician, Interview Requested; Electrician, Interview Scheduled\n\n5. Hana Lopez, HVAC Technician: Send Assessment, 17 days\n   No movement in \"Send Assessment\"\n   Next step: Send the assessment, or remind them to finish it\n\n6. Ivan Santos, Plumber: Interview Scheduled, 17 days\n   No movement in \"Interview Scheduled\"\n   Next step: Confirm the interview happened and record the outcome\n   Also applied: Office Assistant, Assessment Completed\n\n7. Pia Kim, Plumber: Assessment Completed, 14 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n\nThe full list, with a suggested next step for each person, is in the attached sheet. Please reply with any updates so I can keep the tracker current.\n\nThanks,\nOffice Manager\n",
+      "attachments": [
+        {
+          "filename": "mike-torres.xlsx",
+          "path": "attachments/mike-torres.xlsx",
+          "sha256": "36f161170963b1b58ca84f4fae6aa3bb13b24c655dd909e300e30d4b7fd0cd6b"
+        }
+      ],
+      "eml": "drafts/mike-torres.eml"
+    },
+    {
+      "id": "unassigned",
+      "for": "Office manager",
+      "to": [],
+      "needs_recipient": true,
+      "subject": "9 candidates stuck with no hiring manager, 21 rows to review (as of 12 Dec 2026)",
+      "body": "Hi there,\n\nAs of 12 Dec 2026, these candidates are stuck and have no hiring manager, so nobody has been emailed about them:\n\n- Finished assessment, nobody has called: 3\n- Already has a score, still marked New candidate: 2\n- No movement in \"Interview Scheduled\": 2\n- Has a score, still marked Send Assessment: 1\n- Offer unanswered: 1\n\nWaiting longest:\n\n1. Hana Nguyen, Electrician: New candidate, 27 days\n   Already has a score, still marked New candidate\n   Next step: Review the score and move them to the right stage\n\n2. Ben Kim, Electrician: New candidate, 24 days\n   Already has a score, still marked New candidate\n   Next step: Review the score and move them to the right stage\n\n3. Lena Lee, Electrician: Interview Scheduled, 22 days\n   No movement in \"Interview Scheduled\"\n   Next step: Confirm the interview happened and record the outcome\n   Also applied: HVAC Technician, Interview Requested; Plumber, Interview Requested\n\n4. Hana Smith, Electrician: Assessment Completed, 21 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n\n5. Eli Garcia, Electrician: Assessment Completed, 20 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n\n6. Ana Smith, Electrician: Send Assessment, 16 days\n   Has a score, still marked Send Assessment\n   Next step: Review the score and move them to the right stage\n\n7. Rosa Smith, Electrician: Offer Sent, 13 days\n   Offer unanswered\n   Next step: Call the candidate about the offer\n\n8. Pia Lopez, Electrician: Interview Scheduled, 12 days\n   No movement in \"Interview Scheduled\"\n   Next step: Confirm the interview happened and record the outcome\n\n9. Pia Lee, Electrician: Assessment Completed, 12 days\n   Finished assessment, nobody has called\n   Next step: Call the candidate, or reject them\n   Also applied: Customer Service Rep, Interview Requested\n\nThe candidate export also has 21 rows to check. 9 rows had to be left out of the hiring managers' emails until corrected.\n\nThe attached file lists the stuck candidates on the Unassigned sheet, and each row to check, with how to fix it, on the Data Review sheet.\n\nOffice Manager\n",
+      "attachments": [
+        {
+          "filename": "unassigned.xlsx",
+          "path": "attachments/unassigned.xlsx",
+          "sha256": "716f499aa69de499daa9fb4508023c078eefadfd442053d6bcc98b00090376b8"
+        }
+      ],
+      "eml": "drafts/unassigned.eml"
+    }
+  ]
+}
