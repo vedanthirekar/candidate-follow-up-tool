@@ -1,0 +1,48 @@
+Status Date,Source,Hiring Manager,Candidate Name,Assessment Score,Status,Job Title,Email
+10-11-2026,Job board,Dana Wu,Kai Lopez,,Interview Scheduled,Office Assistant,kai.lopez@example.com
+,Job board,Mike Torres,Lena Lee,64,Interview Requested,HVAC Technician,lena.lee@example.com
+,Job board,Mike Torres,Carla Nguyen,,Interview Scheduled,HVAC Technician,carla.nguyen@example.com
+12-Nov-26,Job board,Mike Torres,Hana Lee,,Send Assessment,HVAC Technician,hana.lee@example.com
+17-11-2026,Job board,Mike Torres,Rosa Lopez,85,Interview Scheduled,Plumber,rosa.lopez@example.com
+12-Nov-26,Job board,Mike Torres,Rosa Lopez,,Assessment Completed,HVAC Technician,rosa.lopez@example.com
+29-Nov-26,Job board,,Rosa Smith,91,Offer Sent,Electrician,rosa.smith@example.com
+11-12-2026,Job board,Dana Wu,Nia Brown,72,Send Assessment,Office Assistant,nia.brown@example.com
+21-Nov-26,Job board,,Hana Smith,64,Assessment Completed,Electrician,hana.smith@example.com
+27-Nov-26,Job board,Mike Torres,Jade Lee,85,Rejected,HVAC Technician,jade.lee@example.com
+29-Nov-26,Job board,Dana Wu,Eli Kim,91,Interview Scheduled,Office Assistant,eli.kim@example.com
+11-11-2026,Job board,Mike Torres,Kai Brown,,Interview Requested,Plumber,kai.brown@example.com
+28-11-2026,Job board,Dana Wu,Carla Patel,91,Assessment Completed,Office Assistant,carla.patel@example.com
+19-11-2026,Job board,Dana Wu,Omar Patel,72,Assessment Completed,Office Assistant,omar.patel@example.com
+29-11-2026,Job board,Dana Wu,Tara Smith,72,Send Assessment,Office Assistant,tara.smith@example.com
+28-11-2026,Job board,Dana Wu,Marco Garcia,85,Interview Scheduled,Office Assistant,marco.garcia@example.com
+22-Nov-26,Job board,,Eli Garcia,64,Assessment Completed,Electrician,eli.garcia@example.com
+25-11-2026,Job board,Mike Torres,Hana Lopez,,Send Assessment,HVAC Technician,hana.lopez@example.com
+,Job board,Dana Wu,Pia Lee,91,Interview Requested,Customer Service Rep,pia.lee@example.com
+20-11-2026,Job board,,Lena Lee,91,Interview Scheduled,Electrician,lena.lee@example.com
+11/18/2026,Job board,,Ben Kim,64,New candidate,Electrician,ben.kim@example.com
+28-11-2026,Job board,Dana Wu,Marco Reyes,85,New candidate,Customer Service Rep,marco.reyes@example.com
+30-Nov-26,Job board,Mike Torres,Tara Reyes,85,New candidate,HVAC Technician,tara.reyes@example.com
+24-Nov-26,Job board,Mike Torres,Tara Reyes,85,Offer Sent,HVAC Technician,tara.reyes@example.com
+15-11-2026,Job board,Mike Torres,Lena Lee,64,Interview Requested,Plumber,lena.lee@example.com
+28-11-2026,Job board,Mike Torres,Pia Kim,85,Assessment Completed,Plumber,pia.kim@example.com
+30-11-2026,Job board,,Pia Lopez,85,Interview Scheduled,Electrician,pia.lopez@example.com
+11/14/2026,Job board,Mike Torres,Eli Santos,,Rejected,HVAC Technician,eli.santos@example.com
+11/25/2026,Job board,Mike Torres,Ivan Santos,91,Interview Scheduled,Plumber,ivan.santos@example.com
+11-11-2026,Job board,Dana Wu,Quinn Brown,64,Rejected,Customer Service Rep,quinn.brown@example.com
+11/15/2026,Job board,,Hana Nguyen,85,New candidate,Electrician,hana.nguyen@example.com
+11-11-2026,Job board,Dana Wu,Pia Patel,85,Offer Sent,Customer Service Rep,pia.patel@example.com
+27-11-2026,Job board,Dana Wu,Lena Smith,72,Assessment Completed,Customer Service Rep,lena.smith@example.com
+11/30/2026,Job board,,Pia Lee,,Assessment Completed,Electrician,pia.lee@example.com
+15-11-2026,Job board,Dana Wu,Dev Garcia,85,Offer Sent,Customer Service Rep,dev.garcia@example.com
+18-Nov-26,Job board,Dana Wu,Carla Garcia,72,Offer Sent,Office Assistant,carla.garcia@example.com
+26-Nov-26,Job board,Mike Torres,Fay Lopez,72,Rejected,HVAC Technician,fay.lopez@example.com
+19-11-2026,Job board,Dana Wu,Tara Lee,,Send Assessment,Office Assistant,tara.lee@example.com
+11/26/2026,Job board,,Ana Smith,72,Send Assessment,Electrician,ana.smith@example.com
+21-Nov-26,Job board,Dana Wu,Ana Patel,85,Interview Scheduled,Customer Service Rep,ana.patel@example.com
+26-11-2026,Job board,Dana Wu,Ivan Santos,64,Assessment Completed,Office Assistant,ivan.santos@example.com
+14-11-2026,Job board,Dana Wu,Sam Santos,91,Interview Scheduled,Office Assistant,sam.santos@example.com
+11-11-2026,Job board,Dana Wu,Ana Kim,72,Send Assessment,Customer Service Rep,ana.kim@example.com
+,Job board,,Eli Kim,91,Offer Sent,Electrician,eli.kim@example.com
+,Job board,Dana Wu,Quinn Santos,85,Send Assessment,Office Assistant,quinn.santos@example.com
+12-Nov-26,Job board,Mike Torres,Hana Lee,,Send Assessment,HVAC Technician,hana.lee@example.com
+28-11-2026,Job board,Mike Torres,Rosa Lopez,,New candidate,Plumber,rosa.lopez@example.com

@@ -1,0 +1,16 @@
+Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score
+Clear Dash,dash@example.com,Plumber,Mike Torres,Rejected,17-11-2026,70
+Iso Date,iso@example.com,Plumber,Mike Torres,Offer Sent,2026-11-20,70
+"Long Date",long@example.com,Plumber,mike torres,Offer Sent,"Nov 21, 2026",70
+Dash Order,order@example.com,Plumber,Mike  Torres,Offer Sent,10-11-2026,70
+Slash Order,slash@example.com,Plumber,Mike Torres,Offer Sent,10/11/2026,70
+No Date,nodate@example.com,Plumber,Mike Torres,Offer Sent,,70
+Bad Date,bad@example.com,Plumber,Mike Torres,Offer Sent,31-02-2026,70
+Future Date,future@example.com,Plumber,Mike Torres,Offer Sent,2027-01-05,70
+No Manager,nomanager@example.com,Plumber,,Offer Sent,20-Nov-26,70
+No Status,nostatus@example.com,Plumber,Mike Torres,,20-Nov-26,70
+,,Plumber,Mike Torres,Offer Sent,20-Nov-26,70
+Short Row,short@example.com,Plumber
+
+=1+1,formula@example.com,Plumber,Mike Torres,Offer Sent,20-Nov-26,70
+李小龍,li@example.com,Plumber,王経理,Offer Sent,20-Nov-26,70

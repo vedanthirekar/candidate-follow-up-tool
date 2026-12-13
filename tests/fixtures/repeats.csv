@@ -1,0 +1,7 @@
+Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score
+Same Twice,same@example.com,Plumber,Mike Torres,Offer Sent,12-Nov-26,70
+same twice,SAME@example.com,plumber,Mike Torres,Offer Sent,2026-11-12,70
+Two Jobs,two@example.com,Plumber,Mike Torres,Offer Sent,12-Nov-26,70
+Two Jobs,two@example.com,Office Assistant,Dana Wu,Interview Requested,13-Nov-26,70
+Clash,clash@example.com,Plumber,Mike Torres,Offer Sent,12-Nov-26,70
+Clash,clash@example.com,Plumber,Mike Torres,New candidate,14-Nov-26,

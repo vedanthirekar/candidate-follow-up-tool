@@ -12,7 +12,7 @@
         {
           "filename": "dana-wu.xlsx",
           "path": "attachments/dana-wu.xlsx",
-          "sha256": "908377140dc1a6616ab27dad5a813322b7415795c8bbcfac6f3ead3a7734aba3"
+          "sha256": "29a1fb7ad7ada74814844090e390d3a844edb7b5d54aefcdce58c1078f729f8b"
         }
       ],
       "eml": "drafts/dana-wu.eml"
@@ -28,7 +28,7 @@
         {
           "filename": "mike-torres.xlsx",
           "path": "attachments/mike-torres.xlsx",
-          "sha256": "36f161170963b1b58ca84f4fae6aa3bb13b24c655dd909e300e30d4b7fd0cd6b"
+          "sha256": "d331aa10a9e605ec136bc040d653135c5a5cbda0bc30d6130955f0569bf5d214"
         }
       ],
       "eml": "drafts/mike-torres.eml"
@@ -44,7 +44,7 @@
         {
           "filename": "unassigned.xlsx",
           "path": "attachments/unassigned.xlsx",
-          "sha256": "716f499aa69de499daa9fb4508023c078eefadfd442053d6bcc98b00090376b8"
+          "sha256": "4f49cfafdbf6fd06398b3466628fc95152bca81ef17e8f3f9903ebd20837b445"
         }
       ],
       "eml": "drafts/unassigned.eml"

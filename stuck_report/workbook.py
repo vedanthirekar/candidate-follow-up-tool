@@ -16,10 +16,10 @@ HELD_FILL = PatternFill("solid", fgColor="FFF6CC")
 BOLD = Font(bold=True)
 
 PEOPLE = [("Name", 22), ("Email", 30), ("Job", 22), ("Stage", 22), ("Days waiting", 13), ("Why stuck", 44),
-          ("Next step", 48), ("Score", 8), ("Also applied", 38)]
+          ("Next step", 48), ("Score", 8), ("Also applied", 68)]
 EVERYONE = [("Row", 7), ("Name", 22), ("Email", 30), ("Job", 22), ("Hiring manager", 18), ("Stage", 22),
             ("Status date", 13), ("Days waiting", 13), ("Result", 12), ("Why stuck", 44), ("Next step", 48),
-            ("Score", 8), ("Also applied", 38)]
+            ("Score", 8), ("Also applied", 68)]
 REVIEW = [("Row", 7), ("Candidate", 22), ("Job", 22), ("Hiring manager", 18), ("Problem", 34), ("In the file", 40),
           ("How to fix", 62), ("Left out of emails", 18)]
 
