@@ -1,0 +1,17 @@
+Subject: $candidates stuck with no hiring manager, $review_rows to review (as of $as_of)
+
+Hi $first_name,
+
+As of $as_of, these candidates are stuck and have no hiring manager, so nobody has been emailed about them:
+
+$reasons
+
+Waiting longest:
+
+$longest_waiting
+
+The candidate export also has $review_rows to check. $held_rows had to be left out of the hiring managers' emails until corrected.
+
+The attached file lists the stuck candidates on the Unassigned sheet, and each row to check, with how to fix it, on the Data Review sheet.
+
+$office_manager
