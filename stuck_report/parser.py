@@ -183,7 +183,7 @@ def _application(number, cells, columns, width, issues) -> Application:
 
     raw_score = value("score")
     app = Application(
-        row=number, name=value("name"), email=value("email"), job=value("job"), manager=value("manager"),
+        row=number, name=value("name"), email=value("email"), job=value("job"), manager="" if key(value("manager")) == "unassigned" else value("manager"),
         status=value("status"), raw_date=value("date"), status_date=None, date_problem="", alt_date=None,
         raw_score=raw_score, score=_score(raw_score), person="")
 
@@ -316,9 +316,10 @@ def _resolve_repeats(apps, issues):
         details = {(key(a.name), key(a.manager), key(a.status), a.status_date or a.raw_date.casefold(),
                     a.raw_score.casefold() if a.score is None else a.score) for a in group}
         if len(details) == 1:
-            for extra in group[1:]:
+            kept = next((a for a in group if a.email), group[0])
+            for extra in (a for a in group if a is not kept):
                 dropped.add(extra.row)
-                issues.append(issue(extra, "Duplicate row", f"Same as row {group[0].row}",
+                issues.append(issue(extra, "Duplicate row", f"Same as row {kept.row}",
                                     "Nothing needed; counted once", False))
             continue
         for app in group:

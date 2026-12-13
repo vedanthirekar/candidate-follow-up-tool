@@ -185,7 +185,7 @@ def test_rows_missing_the_essentials_are_held(parse, missing, problem):
     assert problems(result) == [(2, problem)]
 
 
-@pytest.mark.parametrize("text", ["", "  ", "N/A", "None", "-", "TBD"])
+@pytest.mark.parametrize("text", ["", "  ", "N/A", "None", "-", "TBD", "Unassigned"])
 def test_blank_looking_manager(parse, text):
     assert parse(HEADER, row(manager=text)).applications[0].manager == ""
 
@@ -209,6 +209,12 @@ def test_identical_rows_are_merged(parse):
     assert (result.rows_read, result.merged, len(result.applications)) == (3, 1, 2)
     assert problems(result) == [(4, "Duplicate row")]
     assert not result.applications[1].held
+
+
+def test_merging_keeps_the_row_with_an_email(parse):
+    result = parse(HEADER, row(email=""), row())
+    assert [a.email for a in result.applications] == ["ann@example.com"]
+    assert problems(result) == [(2, "Duplicate row")]
 
 
 def test_disagreeing_rows_are_all_held(parse):
