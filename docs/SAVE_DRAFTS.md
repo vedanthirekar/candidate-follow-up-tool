@@ -46,6 +46,10 @@ Never save a draft without its attachment.
    `attachments[].sha256` is the file's checksum, for tools that take a file by reference.
    Don't add a signature, CC or BCC.
 
+**If a draft has no recipient**, some tools refuse to attach a file to it (Claude's Gmail connector does). Don't use
+a stand-in address, and don't save it without the attachment. Count it as failed, and tell the user to add the
+address to `config.ini` and run the report again, or to use the `.eml` file.
+
 ## 4. Report back
 
 List the drafts saved, skipped and failed, and which still need a recipient (`needs_recipient` is true). Remind the

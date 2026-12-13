@@ -25,6 +25,8 @@ python -m pytest -q
 
 - The assistant must never classify a candidate, change or summarise a draft, fill in an address, or send.
 - The Python code must never call an LLM or the network.
+- Claude's Gmail connector refuses a draft that has an attachment but no recipient, so saving to Gmail needs
+  addresses in `config.ini`. Without them, the `.eml` files are the result.
 - Instructions for saving drafts live only in [docs/SAVE_DRAFTS.md](docs/SAVE_DRAFTS.md), written for any
   assistant. `.claude/commands/` and `AGENTS.md` just point there.
 

@@ -8,7 +8,7 @@ manager with their own list attached. It never sends anything.
 1. Install [Python](https://www.python.org/downloads/) 3.10 or newer.
 2. In this folder, run `pip install -r requirements.txt`.
 3. Open `config.ini` and add your name and email, and each hiring manager's email address. The export doesn't
-   include addresses.
+   include addresses, and Claude can only save a draft to Gmail if it has one.
 
 ## Run it
 

@@ -106,7 +106,7 @@ The full list is attached. Please reply with any updates.
 $office_manager_name
 ```
 
-**Manager email addresses aren't in the CSV.** They go under `[managers]` in `config.ini`. If one is missing, the draft is still made with a blank "To" and a clear warning. An address is never guessed.
+**Manager email addresses aren't in the CSV.** They go under `[managers]` in `config.ini`. If one is missing, the draft is still made with a blank "To" and a clear warning. An address is never guessed. Found while testing: Claude's Gmail connector refuses a draft with an attachment and no recipient, so those stay as `.eml` files until the address is added.
 
 ## Saving to Gmail, with any assistant
 

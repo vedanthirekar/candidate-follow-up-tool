@@ -79,7 +79,7 @@ def _print_summary(report, drafts, run_dir) -> None:
         print(f"  {len({i.row for i in report.issues})} rows to check on the Data Review sheet")
     for draft in drafts:
         if draft["needs_recipient"]:
-            print(f"  No email address for: {draft['for']}. Add it to config.ini, or fill in the draft.")
+            print(f"  No email address for: {draft['for']}. Add it to config.ini to save this draft to Gmail.")
     print(f"Tracker: {run_dir / 'tracker.xlsx'}")
     print(f"Drafts:  {run_dir / 'drafts'} ({len(drafts)}, not sent)")
 
