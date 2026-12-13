@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+
+# Real runs hold candidates' names, emails and scores
+output/*
+!output/sample/
