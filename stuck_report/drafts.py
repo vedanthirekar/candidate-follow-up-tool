@@ -1,8 +1,6 @@
 """Fill the fixed email templates and save the drafts. Nothing here sends anything."""
 import hashlib
 import json
-import re
-import unicodedata
 from email.message import EmailMessage
 from email.policy import SMTP
 from pathlib import Path
@@ -10,7 +8,7 @@ from string import Template
 
 from .config import ConfigError
 from .parser import key
-from .workbook import reason_counts, write_people
+from .workbook import reason_counts, write_manager_files
 
 XLSX = "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 SHOWN = 10
@@ -18,20 +16,18 @@ SHOWN = 10
 
 def write_drafts(report, config, templates_dir, run_dir) -> list[dict]:
     run_dir = Path(run_dir)
-    for folder in ("attachments", "drafts"):
-        (run_dir / folder).mkdir(parents=True)
-
-    drafts, taken = [], {"unassigned"}
-    for manager in report.managers():
-        if stuck := report.stuck_for(manager):
-            subject, body = _fill(Path(templates_dir) / "hiring_manager.txt", report, config, stuck, manager)
-            drafts.append(_save(report, run_dir, _slug(manager, taken), manager,
-                                config.managers.get(key(manager), ""), subject, body))
-    unassigned = report.stuck_for("")
-    if unassigned or report.issues:
-        subject, body = _fill(Path(templates_dir) / "unassigned.txt", report, config, unassigned,
-                              config.office_name or "there")
-        drafts.append(_save(report, run_dir, "unassigned", "", config.office_email, subject, body))
+    (run_dir / "drafts").mkdir(parents=True)
+    drafts = []
+    for file in write_manager_files(report, run_dir / "attachments"):
+        stuck = report.stuck_for(file.manager)
+        if file.manager:
+            subject, body = _fill(Path(templates_dir) / "hiring_manager.txt", report, config, stuck, file.manager)
+            address = config.managers.get(key(file.manager), "")
+        else:
+            subject, body = _fill(Path(templates_dir) / "unassigned.txt", report, config, stuck,
+                                  config.office_name or "there")
+            address = config.office_email
+        drafts.append(_save(run_dir, file, address, subject, body))
 
     outbox = {"as_of": report.as_of.isoformat(), "drafts": drafts}
     (run_dir / "outbox.json").write_text(json.dumps(outbox, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -77,9 +73,8 @@ def _longest_waiting(stuck) -> str:
     return "\n\n".join(blocks) or "None"
 
 
-def _save(report, run_dir, slug, manager, address, subject, body) -> dict:
-    sheet = run_dir / "attachments" / f"{slug}.xlsx"
-    write_people(report, manager, sheet)
+def _save(run_dir, file, address, subject, body) -> dict:
+    sheet, slug, manager = file.path, file.slug, file.manager
     data = sheet.read_bytes()
 
     message = EmailMessage(policy=SMTP)
@@ -112,12 +107,3 @@ def _first_name(name: str) -> str:
     last, comma, first = name.partition(",")
     return ((first if comma and first.strip() else last).split() or [name])[0]
 
-
-def _slug(name: str, taken: set[str]) -> str:
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    base = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60] or "manager"
-    slug, number = base, 2
-    while slug in taken:
-        slug, number = f"{base}-{number}", number + 1
-    taken.add(slug)
-    return slug

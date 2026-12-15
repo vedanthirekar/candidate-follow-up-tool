@@ -1,5 +1,9 @@
 """Write the office manager's tracker and each manager's own sheet."""
+import re
+import unicodedata
 from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -45,6 +49,45 @@ def write_people(report, manager: str, path) -> None:
     if not manager:
         _review(book.create_sheet("Data Review"), report)
     book.save(path)
+
+
+@dataclass(frozen=True)
+class ManagerFile:
+    manager: str  # "" for candidates with no hiring manager
+    label: str
+    slug: str
+    path: Path
+    stuck: int
+
+
+def write_manager_files(report, folder) -> list[ManagerFile]:
+    """One file per manager with anyone stuck, then Unassigned if anyone there is stuck or anything needs review."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    files, taken = [], {"unassigned"}
+    for manager in report.managers():
+        if stuck := report.stuck_for(manager):
+            files.append(_manager_file(report, folder, manager, manager, _slug(manager, taken), len(stuck)))
+    unassigned = report.stuck_for("")
+    if unassigned or report.issues:
+        files.append(_manager_file(report, folder, "", "Unassigned", "unassigned", len(unassigned)))
+    return files
+
+
+def _manager_file(report, folder, manager, label, slug, stuck) -> ManagerFile:
+    path = folder / f"{slug}.xlsx"
+    write_people(report, manager, path)
+    return ManagerFile(manager, label, slug, path, stuck)
+
+
+def _slug(name: str, taken: set[str]) -> str:
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    base = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60] or "manager"
+    slug, number = base, 2
+    while slug in taken:
+        slug, number = f"{base}-{number}", number + 1
+    taken.add(slug)
+    return slug
 
 
 # --- sheets ----------------------------------------------------------------

@@ -17,6 +17,7 @@ from stuck_report.__main__ import main
 ROOT = Path(__file__).parent.parent
 FIXTURES = Path(__file__).parent / "fixtures"
 SAMPLE = next((ROOT / "data").glob("*.csv"))
+SETTINGS = FIXTURES / "config.ini"  # the shipped defaults, so a local config.ini with real addresses changes nothing
 
 
 class Run:
@@ -49,7 +50,7 @@ def run(tmp_path):
     def go(path, as_of="2026-12-12", config=None):
         folder = tmp_path / f"out{next(count)}"
         args = [str(path), "--as-of", as_of, "--out", str(folder)]
-        assert main(args + (["--config", str(config)] if config else [])) == 0
+        assert main(args + ["--config", str(config or SETTINGS)]) == 0
         return Run(folder)
     return go
 
