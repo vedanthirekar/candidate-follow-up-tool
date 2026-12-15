@@ -3,9 +3,11 @@ import csv
 import email
 import email.policy
 import hashlib
+import io
 import json
 import random
 import time
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -178,3 +180,91 @@ def test_twenty_thousand_rows(run, tmp_path):
     assert len(result.everyone) == 20_000
     stuck = sum(len(result.emails(s)) for s in result.book.sheetnames if s.startswith("Manager") or s == "Unassigned")
     assert stuck == len(result.rows("Stuck"))
+
+
+# --- the web page's entry point ---------------------------------------------
+
+def page(path, as_of="2026-12-12", **settings):
+    from datetime import date
+    from stuck_report.web import build_outputs
+    settings.setdefault("settings", SETTINGS.read_text(encoding="utf-8"))
+    return build_outputs(Path(path).read_bytes(), Path(path).name, date.fromisoformat(as_of), **settings)
+
+
+def stuck_emails(result, manager):
+    return {r["Email"] for r in table(load_workbook(io.BytesIO(result.files["tracker.xlsx"]))["All Candidates"])
+            if r["Result"] == "Stuck" and r["Hiring manager"] == manager}
+
+
+def test_page_sample():
+    result = page(SAMPLE)
+    summary = result.summary
+    assert (summary["rows_read"], summary["merged"], summary["review_rows"], summary["as_of"]) == (47, 1, 21, "2026-12-12")
+    assert summary["counts"] == {"Stuck": 32, "Held back": 9, "Closed": 4, "On track": 1}
+    assert [(m["label"], m["stuck"], m["file"]) for m in summary["managers"]] == [
+        ("Dana Wu", 16, "for-managers/dana-wu.xlsx"), ("Mike Torres", 7, "for-managers/mike-torres.xlsx"),
+        ("Unassigned", 9, "for-managers/unassigned.xlsx")]
+    assert sorted(result.files) == ["for-managers/dana-wu.xlsx", "for-managers/mike-torres.xlsx",
+                                    "for-managers/unassigned.xlsx", "tracker.xlsx"]
+    for name, manager in [("dana-wu", "Dana Wu"), ("mike-torres", "Mike Torres"), ("unassigned", None)]:
+        book = load_workbook(io.BytesIO(result.files[f"for-managers/{name}.xlsx"]))
+        assert {r["Email"] for r in table(book.worksheets[0])} == stuck_emails(result, manager)
+
+
+def test_page_matches_the_command(run):
+    tracker = load_workbook(io.BytesIO(page(SAMPLE).files["tracker.xlsx"]))
+    assert table(tracker["All Candidates"]) == run(SAMPLE).everyone
+
+
+def test_page_settings_change_limits():
+    assert page(SAMPLE, limits={"any_other_status": 365}).summary["managers"][0]["stuck"] == 10
+
+
+def test_page_closed_statuses_match_loosely():
+    result = page(SAMPLE, closed=["rejected", " offer   SENT "])
+    tracker = table(load_workbook(io.BytesIO(result.files["tracker.xlsx"]))["All Candidates"])
+    offers = [r["Result"] for r in tracker if r["Stage"] == "Offer Sent"]
+    assert offers and set(offers) <= {"Closed", "Held back"} and "Closed" in offers
+
+
+@pytest.mark.parametrize("value", ["7.5", "-1", "", "x"])
+def test_page_rejects_bad_settings(value):
+    from stuck_report.config import ConfigError
+    with pytest.raises(ConfigError, match="whole number"):
+        page(SAMPLE, limits={"offer_sent": value})
+
+
+@pytest.mark.parametrize("name, message", [
+    ("empty", "empty"), ("header_only", "no candidates"), ("missing_column", "Hiring Manager")])
+def test_page_unusable_files(name, message):
+    from stuck_report.parser import InputError
+    with pytest.raises(InputError, match=message):
+        page(FIXTURES / f"{name}.csv")
+
+
+def test_page_answers_in_plain_terms():
+    from stuck_report.web import run_for_page
+    stopped = run_for_page((FIXTURES / "empty.csv").read_bytes(), "empty.csv", "2026-12-12", {})
+    assert stopped["ok"] is False and "empty" in stopped["message"]
+    done = run_for_page(SAMPLE.read_bytes(), SAMPLE.name, "2026-12-12", {"limits": {}, "closed": None})
+    assert done["ok"] is True and done["summary"]["counts"]["Stuck"] == 32 and done["zip_name"].endswith(".zip")
+
+
+def test_page_zip_holds_the_files():
+    result = page(SAMPLE)
+    assert result.zip_name == "stuck-report-2026-12-12.zip"
+    with zipfile.ZipFile(io.BytesIO(result.zip_bytes)) as archive:
+        assert {n: archive.read(n) for n in archive.namelist()} == result.files
+
+
+def test_page_messy_file():
+    tracker = table(load_workbook(io.BytesIO(page(FIXTURES / "messy.csv").files["tracker.xlsx"]))["All Candidates"])
+    assert [r["Row"] for r in tracker if r["Result"] == "Stuck"] == [3, 4, 5, 10, 15, 16]
+
+
+def test_default_settings_follow_config_ini():
+    from stuck_report.config import DEFAULT_LIMITS
+    from stuck_report.web import default_settings
+    defaults = default_settings(SETTINGS.read_text(encoding="utf-8"))
+    assert defaults["limits"] == DEFAULT_LIMITS
+    assert defaults["closed"] == ["Rejected", "Hired", "Withdrawn", "Offer Accepted", "Offer Declined"]
