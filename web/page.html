@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<title>Stuck candidate report</title>
+<style>
+  :root { --ink: #1d2733; --muted: #5b6876; --line: #d9dee4; --brand: #1f3a5f; --soft: #f4f6f8; --bad: #9b1c1c; --badbg: #fdecec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-bottom: 24px; }
+  .status { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--soft); border-radius: 8px; margin-bottom: 20px; color: var(--muted); }
+  .status.ready { color: #1e6b3a; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.9s linear infinite; flex: none; }
+  .ready .spinner, .stopped .spinner { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 16px; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.95rem; }
+  input[type=date], input[type=number], textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 28px 20px; text-align: center; cursor: pointer; margin-bottom: 16px; background: #fff; }
+  .drop:hover, .drop.over { border-color: var(--brand); background: var(--soft); }
+  .drop strong { display: block; font-size: 1.05rem; }
+  .drop .file { color: var(--brand); font-weight: 600; margin-top: 6px; }
+  button { font: inherit; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--brand); background: #fff; color: var(--brand); }
+  button.primary { background: var(--brand); color: #fff; font-weight: 600; padding: 11px 22px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .error { background: var(--badbg); color: var(--bad); border-radius: 8px; padding: 12px 14px; margin: 16px 0; white-space: pre-wrap; }
+  .results { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 24px; }
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
+  .count { background: var(--soft); border-radius: 6px; padding: 6px 12px; }
+  .count b { font-size: 1.1rem; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  td.num { width: 90px; }
+  td.act { width: 1%; white-space: nowrap; }
+  .note { color: var(--muted); font-size: 0.9rem; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .limits { display: grid; grid-template-columns: 1fr 90px; gap: 8px 16px; align-items: center; margin: 12px 0; }
+  .limits input { width: 90px; }
+  textarea { width: 100%; min-height: 56px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stuck candidate report</h1>
+  <p class="lead">Choose your candidate export (CSV). You get the full tracker and one Excel file per hiring manager,
+    listing who is stuck and why. Your file stays on this computer.</p>
+
+  <div id="status" class="status" role="status"><span class="spinner"></span><span id="status-text">Getting ready… The first time can take up to a minute.</span></div>
+
+  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose the CSV file">
+    <strong>Drop your CSV file here, or click to choose it</strong>
+    <span class="note">The export from your hiring system</span>
+    <div id="file-name" class="file" hidden></div>
+  </div>
+  <input id="file" type="file" accept=".csv,text/csv,.txt" hidden>
+
+  <div class="row">
+    <label class="field">Count waiting days up to
+      <input id="as-of" type="date">
+    </label>
+    <button id="run" class="primary" disabled>Find stuck candidates</button>
+  </div>
+
+  <div id="error" class="error" hidden></div>
+
+  <section id="results" class="results" hidden>
+    <h2 id="results-title"></h2>
+    <div id="counts" class="counts"></div>
+    <table>
+      <thead><tr><th>Send to</th><th>Stuck</th><th></th></tr></thead>
+      <tbody id="managers"></tbody>
+    </table>
+    <p id="nobody" hidden>Nobody is stuck, and there is nothing to check.</p>
+    <div class="row">
+      <button id="get-tracker">Download tracker.xlsx</button>
+      <button id="get-zip">Download everything (.zip)</button>
+    </div>
+    <p class="note">tracker.xlsx is for you: a summary, a sheet per hiring manager, everyone in the file, and the
+      Data Review sheet with rows that need fixing. Nothing has been emailed. Attach each manager's file to your
+      own email.</p>
+  </section>
+
+  <details id="settings">
+    <summary>Settings: days before a candidate counts as stuck</summary>
+    <p class="note">A candidate is stuck when they have waited <em>more than</em> this many days. 0 means at once.
+      Your changes are kept in this browser.</p>
+    <div id="limits" class="limits"></div>
+    <label class="field">Statuses that mean the candidate is finished (never stuck), separated by commas
+      <textarea id="closed"></textarea>
+    </label>
+    <p></p>
+    <button id="reset">Reset to the defaults</button>
+  </details>
+
+  <details>
+    <summary>How this works</summary>
+    <p><b>Your file stays on this computer.</b> The page reads it inside your browser. Nothing is uploaded or
+      emailed. It needs an internet connection only to load its free Python engine (Pyodide) when it opens.</p>
+    <p><b>Stuck</b> means one of these, after the number of days in Settings: still "New candidate" or "Send
+      Assessment" though they already have a score; finished the assessment but nobody called; invited to
+      interview but never booked; offer sent with no answer; or no movement in any other open status.</p>
+    <p><b>Held back</b> rows have a data problem the page won't guess about: no date, a date that could be read
+      two ways, two rows for the same person and job that disagree, a missing status, and so on. They're listed
+      on the Data Review sheet with how to fix each one. Fix them in your hiring system and run the next export.</p>
+    <p><b>Unassigned</b> lists stuck candidates with no hiring manager, plus the rows to check. It's for you.</p>
+    <p>The same file and date always give the same answer. No AI is used.</p>
+  </details>
+</main>
+
+<script>
+/*BUNDLE*/
+</script>
+<script>
+"use strict";
+const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+const STORE = "stuck-report-settings-v1";
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const LIMIT_LABELS = {
+  new_candidate_with_score: "Still “New candidate” but already has a score",
+  send_assessment_with_score: "Still “Send Assessment” but already has a score",
+  assessment_completed: "Finished the assessment, nobody has called",
+  interview_requested: "Invited to interview, never booked",
+  offer_sent: "Offer sent, no answer",
+  any_other_status: "Any other open status",
+};
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Runs Python. The same code works inside a Web Worker or, if the browser refuses one, on the page itself.
+// It only passes data to stuck_report.web and back; every decision about candidates is made in Python.
+function engineMain(scope, loadScript, pyodideUrl) {
+  const BOOT = `
+import base64, io, json, os, sys, zipfile
+_site = "/home/pyodide/vendor"
+for _data in bundle["wheels"].values():
+    zipfile.ZipFile(io.BytesIO(base64.b64decode(_data))).extractall(_site)
+_package = "/home/pyodide/app/stuck_report"
+os.makedirs(_package, exist_ok=True)
+for _name, _source in bundle["modules"].items():
+    with open(os.path.join(_package, _name), "w", encoding="utf-8") as _file:
+        _file.write(_source)
+sys.path[:0] = ["/home/pyodide/app", _site]
+import stuck_report.web as _web
+_web.DEFAULT_SETTINGS = bundle["settings"]
+defaults_json = json.dumps(_web.default_settings())
+del bundle
+
+from js import Object
+from pyodide.ffi import to_js
+
+def run_page(data, filename, as_of, choices):
+    result = _web.run_for_page(bytes(data.to_py()), filename, as_of, json.loads(choices))
+    return to_js(result, dict_converter=Object.fromEntries)
+`;
+  let pyodide = null;
+  let runPage = null;
+  scope.onmessage = async (event) => {
+    const message = event.data;
+    try {
+      if (message.type === "boot") {
+        await loadScript(pyodideUrl + "pyodide.js");
+        pyodide = await loadPyodide({ indexURL: pyodideUrl });
+        pyodide.globals.set("bundle", pyodide.toPy(message.bundle));
+        pyodide.runPython(BOOT);
+        runPage = pyodide.globals.get("run_page");
+        scope.postMessage({ type: "ready", defaults: JSON.parse(pyodide.globals.get("defaults_json")) });
+      } else if (message.type === "run") {
+        const result = runPage(message.data, message.filename, message.asOf, JSON.stringify(message.choices));
+        scope.postMessage({ type: "result", result });
+      }
+    } catch (error) {
+      scope.postMessage({ type: "failed", stage: message.type, detail: String((error && error.message) || error) });
+    }
+  };
+}
+
+const $ = (id) => document.getElementById(id);
+const state = { send: null, defaults: null, file: null, result: null, onPage: false };
+
+function setStatus(text, kind) {
+  $("status").className = "status" + (kind ? " " + kind : "");
+  $("status-text").textContent = text;
+}
+
+function showError(text) {
+  $("error").textContent = text;
+  $("error").hidden = !text;
+}
+
+function refreshButton() {
+  $("run").disabled = !(state.send && state.defaults && state.file);
+}
+
+function handle(message) {
+  if (message.type === "ready") {
+    state.defaults = message.defaults;
+    fillSettings();
+    setStatus(state.onPage ? "Ready. (Large files can take a minute and the page may pause while it works.)" : "Ready.", "ready");
+    refreshButton();
+  } else if (message.type === "result") {
+    finishRun(message.result);
+  } else if (message.type === "failed") {
+    if (message.stage === "boot") return bootFailed(message.detail);
+    $("run").textContent = "Find stuck candidates";
+    refreshButton();
+    setStatus("Ready.", "ready");
+    showError("Something went wrong, and nothing was produced. Please pass this on to whoever set up the tool:\n\n" + message.detail);
+  }
+}
+
+function startOnPage() {
+  state.onPage = true;
+  const scope = { postMessage: (message) => setTimeout(() => handle(message), 0) };
+  const loadScript = (url) => new Promise((resolve, reject) => {
+    const tag = document.createElement("script");
+    tag.src = url;
+    tag.onload = resolve;
+    tag.onerror = () => reject(new Error("Couldn't load " + url));
+    document.head.append(tag);
+  });
+  engineMain(scope, loadScript, PYODIDE_URL);
+  state.send = (message) => setTimeout(() => scope.onmessage({ data: message }), 50);
+  state.send({ type: "boot", bundle: BUNDLE });
+}
+
+function startInWorker() {
+  const source = "(" + engineMain.toString() + ")(self, (url) => importScripts(url), " + JSON.stringify(PYODIDE_URL) + ");";
+  const worker = new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
+  let started = false;
+  worker.onmessage = (event) => {
+    if (event.data.type === "ready") started = true;
+    if (event.data.type === "failed" && event.data.stage === "boot") {
+      worker.terminate();
+      return startOnPage();  // a worker-only problem gets one more try on the page
+    }
+    handle(event.data);
+  };
+  worker.onerror = (event) => {
+    event.preventDefault();
+    if (!started) { worker.terminate(); startOnPage(); }
+  };
+  state.send = (message, transfer) => worker.postMessage(message, transfer || []);
+  state.send({ type: "boot", bundle: BUNDLE });
+}
+
+function bootFailed(detail) {
+  state.send = null;
+  setStatus("Couldn't get ready.", "stopped");
+  showError("The page couldn't load its Python engine. Check the internet connection and open the page again.\n\nDetails: " + detail);
+}
+
+// --- settings ---------------------------------------------------------------
+
+function saved() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (error) { return {}; }
+}
+
+function fillSettings() {
+  const mine = saved();
+  const box = $("limits");
+  box.textContent = "";
+  for (const [name, value] of Object.entries(state.defaults.limits)) {
+    const label = document.createElement("label");
+    label.textContent = LIMIT_LABELS[name] || name;
+    label.htmlFor = "limit-" + name;
+    const input = document.createElement("input");
+    Object.assign(input, { type: "number", min: "0", step: "1", id: "limit-" + name });
+    input.dataset.name = name;
+    input.value = mine.limits && name in mine.limits ? mine.limits[name] : value;
+    input.addEventListener("input", saveSettings);
+    box.append(label, input);
+  }
+  $("closed").value = typeof mine.closed === "string" ? mine.closed : state.defaults.closed.join(", ");
+}
+
+function choices() {
+  const limits = {};
+  for (const input of $("limits").querySelectorAll("input")) limits[input.dataset.name] = input.value;
+  return { limits, closed: $("closed").value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean) };
+}
+
+function saveSettings() {
+  const limits = {};
+  for (const input of $("limits").querySelectorAll("input")) limits[input.dataset.name] = input.value;
+  try { localStorage.setItem(STORE, JSON.stringify({ limits, closed: $("closed").value })); } catch (error) { /* private mode */ }
+}
+
+// --- running ----------------------------------------------------------------
+
+function today() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+}
+
+function pickFile(file) {
+  if (!file) return;
+  state.file = file;
+  $("file-name").textContent = file.name;
+  $("file-name").hidden = false;
+  showError("");
+  refreshButton();
+}
+
+async function run() {
+  if (!state.file) return;
+  showError("");
+  $("results").hidden = true;
+  $("run").disabled = true;
+  $("run").textContent = "Working…";
+  setStatus(state.onPage ? "Working… The page may pause for a minute on large files." : "Working…");
+  const data = new Uint8Array(await state.file.arrayBuffer());
+  const asOf = $("as-of").value || today();
+  $("as-of").value = asOf;
+  state.send({ type: "run", data, filename: state.file.name, asOf, choices: choices() }, [data.buffer]);
+}
+
+function finishRun(result) {
+  $("run").textContent = "Find stuck candidates";
+  refreshButton();
+  setStatus("Ready.", "ready");
+  if (!result.ok) {
+    showError("Stopped: " + result.message);
+    return;
+  }
+  state.result = result;
+  const s = result.summary;
+  const [year, month, day] = s.as_of.split("-").map(Number);
+  $("results-title").textContent = `${s.rows_read} rows read, counted up to ${day} ${MONTHS[month - 1]} ${year}`;
+
+  const counts = $("counts");
+  counts.textContent = "";
+  const parts = [["Stuck", s.counts["Stuck"]], ["Held back", s.counts["Held back"]], ["On track", s.counts["On track"]],
+                 ["Closed", s.counts["Closed"]], ["Merged duplicates", s.merged], ["Rows to check", s.review_rows]];
+  for (const [label, value] of parts) {
+    const chip = document.createElement("span");
+    chip.className = "count";
+    const number = document.createElement("b");
+    number.textContent = value;
+    chip.append(number, " " + label.toLowerCase());
+    counts.append(chip);
+  }
+
+  const body = $("managers");
+  body.textContent = "";
+  for (const manager of s.managers) {
+    const row = body.insertRow();
+    const who = row.insertCell();
+    who.textContent = manager.label;
+    if (manager.label === "Unassigned") {
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = "No hiring manager. For you, with the " + s.review_rows + " rows to check.";
+      who.append(note);
+    }
+    const stuck = row.insertCell();
+    stuck.className = "num";
+    stuck.textContent = manager.stuck;
+    const action = row.insertCell();
+    action.className = "act";
+    const button = document.createElement("button");
+    const name = manager.file.split("/").pop();
+    button.textContent = "Download " + name;
+    button.addEventListener("click", () => download(name, result.files[manager.file], XLSX));
+    action.append(button);
+  }
+  $("nobody").hidden = s.managers.length > 0;
+  $("results").hidden = false;
+  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function download(name, bytes, type) {
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// --- wiring -----------------------------------------------------------------
+
+$("as-of").value = today();
+$("drop").addEventListener("click", () => $("file").click());
+$("drop").addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", () => pickFile($("file").files[0]));
+for (const name of ["dragenter", "dragover"]) {
+  $("drop").addEventListener(name, (event) => { event.preventDefault(); $("drop").classList.add("over"); });
+}
+for (const name of ["dragleave", "drop"]) {
+  $("drop").addEventListener(name, () => $("drop").classList.remove("over"));
+}
+$("drop").addEventListener("drop", (event) => { event.preventDefault(); pickFile(event.dataTransfer.files[0]); });
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => event.preventDefault());
+$("run").addEventListener("click", run);
+$("closed").addEventListener("input", saveSettings);
+$("reset").addEventListener("click", () => {
+  try { localStorage.removeItem(STORE); } catch (error) { /* nothing saved */ }
+  fillSettings();
+});
+$("get-tracker").addEventListener("click", () => download("tracker.xlsx", state.result.files["tracker.xlsx"], XLSX));
+$("get-zip").addEventListener("click", () => download(state.result.zip_name, state.result.zip, "application/zip"));
+
+try { startInWorker(); } catch (error) { startOnPage(); }
+</script>
+</body>
+</html>

@@ -15,6 +15,9 @@ from .workbook import write_manager_files, write_tracker
 SECTIONS = ("limits", "statuses", "columns")  # never managers or office_manager: the page is shared
 DEFAULT_SETTINGS: str | None = None  # the page's build sets this; otherwise config.ini next to the package is used
 MANAGERS_FOLDER = "for-managers"
+# The command's advice for a renamed column points at config.ini, which the page's user never sees.
+COLUMN_ADVICE = ("add that name under [columns] in config.ini.",
+                 "rename that column heading in the file to the name shown here, save it as CSV, and try again.")
 
 
 @dataclass(frozen=True)
@@ -66,7 +69,7 @@ def run_for_page(csv_bytes: bytes, filename: str, as_of: str, choices: dict) -> 
         result = build_outputs(csv_bytes, filename, date.fromisoformat(as_of),
                                choices.get("limits") or None, choices.get("closed"))
     except (InputError, ConfigError) as error:
-        return {"ok": False, "message": str(error)}
+        return {"ok": False, "message": str(error).replace(*COLUMN_ADVICE)}
     return {"ok": True, "summary": result.summary, "files": result.files,
             "zip_name": result.zip_name, "zip": result.zip_bytes}
 

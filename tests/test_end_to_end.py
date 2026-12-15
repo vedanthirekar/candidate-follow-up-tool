@@ -268,3 +268,45 @@ def test_default_settings_follow_config_ini():
     defaults = default_settings(SETTINGS.read_text(encoding="utf-8"))
     assert defaults["limits"] == DEFAULT_LIMITS
     assert defaults["closed"] == ["Rejected", "Hired", "Withdrawn", "Offer Accepted", "Offer Declined"]
+
+
+# --- the built page ---------------------------------------------------------
+
+def build_page(root):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("page_build", ROOT / "web" / "build.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build(root)
+
+
+def test_built_page_has_every_module():
+    built = build_page(ROOT)
+    for module in (ROOT / "stuck_report").glob("*.py"):
+        if module.name != "__main__.py":
+            assert f'"{module.name}"' in built
+
+
+def test_built_page_leaves_out_addresses(tmp_path):
+    import shutil
+    for folder in ("stuck_report", "web"):
+        shutil.copytree(ROOT / folder, tmp_path / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    (tmp_path / "config.ini").write_text(
+        SETTINGS.read_text(encoding="utf-8").replace("[managers]", "[managers]\nDana Wu = dana@example.com")
+        .replace("email =\n", "email = me@example.com\n"), encoding="utf-8")
+    built = build_page(tmp_path)
+    for text in ("dana@example.com", "me@example.com", "[managers]", "[office_manager]"):
+        assert text not in built
+    assert "any_other_status" in built
+
+
+def test_shipped_page_is_up_to_date():
+    # The client runs dist/stuck-report.html, so it must be built from the code these tests check.
+    # If this fails, run: python web/build.py
+    assert build_page(ROOT) == (ROOT / "dist" / "stuck-report.html").read_text(encoding="utf-8")
+
+
+def test_page_messages_never_send_the_client_to_config_ini():
+    from stuck_report.web import run_for_page
+    stopped = run_for_page((FIXTURES / "missing_column.csv").read_bytes(), "missing.csv", "2026-12-12", {})
+    assert "Hiring Manager" in stopped["message"] and "config.ini" not in stopped["message"]
