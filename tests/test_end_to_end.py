@@ -310,3 +310,11 @@ def test_page_messages_never_send_the_client_to_config_ini():
     from stuck_report.web import run_for_page
     stopped = run_for_page((FIXTURES / "missing_column.csv").read_bytes(), "missing.csv", "2026-12-12", {})
     assert "Hiring Manager" in stopped["message"] and "config.ini" not in stopped["message"]
+
+
+@pytest.mark.parametrize("closed", [[], ["", "  "]])
+def test_page_refuses_an_empty_list_of_finished_statuses(closed):
+    # An emptied box would put every rejected candidate in the managers' files.
+    from stuck_report.config import ConfigError
+    with pytest.raises(ConfigError, match="Rejected"):
+        page(SAMPLE, closed=closed)

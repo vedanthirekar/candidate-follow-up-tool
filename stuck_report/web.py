@@ -112,6 +112,9 @@ def _with_changes(text: str, limits: dict | None, closed: list[str] | None) -> s
             ini.add_section("limits")
         ini["limits"][name] = str(value).strip()
     if closed is not None:
+        if not any(s.strip() for s in closed):
+            raise ConfigError("Settings: list at least one status that means a candidate is finished, such as "
+                              "Rejected. Otherwise every rejected candidate would count as stuck.")
         if not ini.has_section("statuses"):
             ini.add_section("statuses")
         ini["statuses"]["closed"] = ", ".join(s.strip() for s in closed if s.strip())
