@@ -25,7 +25,7 @@ WHEELS = {  # checked against PyPI's published sha256 on 2026-12-15
 def build(root: Path) -> str:
     root = Path(root)
     modules = {path.name: path.read_text(encoding="utf-8")
-               for path in sorted((root / "stuck_report").glob("*.py")) if path.name != "__main__.py"}
+               for path in sorted((root / "stuck_report").glob("*.py"))}
     wheels = {}
     for name, expected in WHEELS.items():
         data = (root / "web" / "vendor" / name).read_bytes()

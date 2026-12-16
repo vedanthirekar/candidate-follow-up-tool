@@ -163,8 +163,8 @@ def _match_columns(header, aliases):
         missing.append("Candidate Name or Email")
     if missing:
         raise InputError(
-            f"Missing column: {', '.join(missing)}. If it has another name in your file, "
-            "add that name under [columns] in config.ini.")
+            f"Missing column: {', '.join(missing)}. If it has another name in your file, rename that column "
+            "heading to the name shown here, save the file as CSV, and try again.")
 
     notes = [f"The file has no {COLUMNS[f]} column." for f in COLUMNS if f not in columns]
     ignored = [title for i, title in enumerate(header) if title and i not in columns.values()]

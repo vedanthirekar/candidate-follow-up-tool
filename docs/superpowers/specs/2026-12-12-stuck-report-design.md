@@ -1,6 +1,8 @@
 # Stuck-candidate report: design
 
-Status: approved 2026-12-12
+Status: approved 2026-12-12. **Partly superseded 2026-12-16:** the stuck rules, data problems and workbook below
+still hold, but the command line, the email drafts, `outbox.json`, the Gmail instructions and the email templates were
+removed. The tool is now only the web page in [2026-12-15-web-page-design.md](2026-12-15-web-page-design.md).
 
 ## Context
 

@@ -1,6 +1,8 @@
 # Stuck-candidate report as a single web page: design
 
 Status: approved 2026-12-15. Builds on [the stuck-report design](2026-12-12-stuck-report-design.md), whose rules are unchanged.
+**Update 2026-12-16:** the command line and its email add-on were removed. The page is the whole product, and the
+"CLI keeps making email drafts" call below no longer applies.
 
 ## Context
 

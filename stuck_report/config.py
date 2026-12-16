@@ -1,4 +1,4 @@
-"""Read config.ini, the only place limits and addresses are set."""
+"""Read the settings: day limits, closed statuses and other names for columns."""
 import configparser
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,16 +17,13 @@ DEFAULT_CLOSED = frozenset({"rejected", "hired", "withdrawn", "offer accepted", 
 
 
 class ConfigError(Exception):
-    """A setting or template is wrong. The message is shown to the user as it is."""
+    """A setting is wrong. The message is shown to the user as it is."""
 
 
 @dataclass(frozen=True)
 class Config:
     limits: dict[str, int]
     closed: frozenset[str]
-    managers: dict[str, str]
-    office_name: str
-    office_email: str
     aliases: dict[str, list[str]]
 
 
@@ -58,24 +55,12 @@ def load_config(path) -> Config:
         aliases[name] = _items(value)
 
     closed = section("statuses").get("closed")
-    office = section("office_manager")
     return Config(
         limits=limits,
         closed=frozenset(map(key, _items(closed))) if closed is not None else DEFAULT_CLOSED,
-        managers={key(name): _address(path, value) for name, value in section("managers").items()},
-        office_name=office.get("name", "").strip(),
-        office_email=_address(path, office.get("email", "")),
         aliases=aliases,
     )
 
 
 def _items(text: str) -> list[str]:
     return [item.strip() for item in text.split(",") if item.strip()]
-
-
-def _address(path, text: str) -> str:
-    text = text.strip()
-    local, _, domain = text.partition("@")
-    if text and (not local or "." not in domain or any(c in text for c in " ,;<>") or text.count("@") != 1):
-        raise ConfigError(f"{path.name}: '{text}' is not a valid email address.")
-    return text

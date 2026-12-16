@@ -1,4 +1,4 @@
-"""Write the office manager's tracker and each manager's own sheet."""
+"""Write the office manager's tracker and each hiring manager's own file."""
 import re
 import unicodedata
 from collections import Counter
@@ -10,7 +10,6 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .parser import key
 from .rules import BUCKETS, HELD, STUCK
 
 HEADER_FONT = Font(bold=True, color="FFFFFF")
@@ -25,12 +24,12 @@ EVERYONE = [("Row", 7), ("Name", 22), ("Email", 30), ("Job", 22), ("Hiring manag
             ("Status date", 13), ("Days waiting", 13), ("Result", 12), ("Why stuck", 44), ("Next step", 48),
             ("Score", 8), ("Also applied", 68)]
 REVIEW = [("Row", 7), ("Candidate", 22), ("Job", 22), ("Hiring manager", 18), ("Problem", 34), ("In the file", 40),
-          ("How to fix", 62), ("Left out of emails", 18)]
+          ("How to fix", 62), ("Left out of manager files", 24)]
 
 
-def write_tracker(report, config, source: str, path) -> None:
+def write_tracker(report, source: str, path) -> None:
     book = Workbook()
-    _summary(book.active, report, config, source)
+    _summary(book.active, report, source)
     taken = {"summary", "unassigned", "all candidates", "data review", "history"}
     for manager in report.managers():
         _people(book.create_sheet(_sheet_name(manager, taken)), report, manager)
@@ -92,7 +91,7 @@ def _slug(name: str, taken: set[str]) -> str:
 
 # --- sheets ----------------------------------------------------------------
 
-def _summary(sheet, report, config, source) -> None:
+def _summary(sheet, report, source) -> None:
     lines = [
         (["Stuck candidates"], Font(bold=True, size=14)),
         (["Counted as of", f"{report.as_of:%d %b %Y}"], None),
@@ -106,12 +105,10 @@ def _summary(sheet, report, config, source) -> None:
     lines += [([bucket, report.count(bucket)], None) for bucket in BUCKETS]
     lines.append((["Duplicates merged", report.merged], None))
 
-    section("Hiring manager", "Stuck", "Longest wait (days)", "Email address")
+    section("Hiring manager", "Stuck", "Longest wait (days)")
     for manager in [*report.managers(), ""]:
         stuck = report.stuck_for(manager)
-        address = config.managers.get(key(manager), "") if manager else config.office_email
-        lines.append(([manager or "Unassigned (goes to office manager)", len(stuck),
-                       stuck[0].days if stuck else None, address or "Missing: add it to config.ini"], None))
+        lines.append(([manager or "Unassigned (for you)", len(stuck), stuck[0].days if stuck else None], None))
 
     section("Why stuck", "Candidates")
     lines += [(line, None) for line in reason_counts(r for r in report.results if r.bucket == STUCK)]
@@ -128,7 +125,7 @@ def _summary(sheet, report, config, source) -> None:
     sheet.title = "Summary"
     for number, (values, font) in enumerate(lines, 1):
         _put(sheet, number, values, font=font)
-    for column, width in zip("ABCD", (44, 24, 20, 34)):
+    for column, width in zip("ABC", (44, 24, 20)):
         sheet.column_dimensions[column].width = width
 
 

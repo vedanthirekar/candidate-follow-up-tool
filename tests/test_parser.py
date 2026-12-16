@@ -68,6 +68,13 @@ def test_missing_required_column_is_named(parse):
         parse("Candidate Name,Email,Job Title,Status,Status Date", "Ann,a@x.com,Plumber,Offer Sent,12-Nov-26")
 
 
+def test_missing_column_advice_is_for_the_person_with_the_file(parse):
+    # They only have the page and their export, never a settings file.
+    with pytest.raises(InputError, match="rename that column heading") as stopped:
+        parse("Candidate Name,Email,Job Title,Status,Status Date", "Ann,a@x.com,Plumber,Offer Sent,12-Nov-26")
+    assert "config.ini" not in str(stopped.value)
+
+
 def test_name_column_may_be_missing_if_email_is_there(parse):
     result = parse("Email,Job Title,Hiring Manager,Status,Status Date", "a@x.com,Plumber,Mike,Offer Sent,12-Nov-26")
     assert result.applications[0].email == "a@x.com"
