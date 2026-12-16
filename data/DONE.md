@@ -1,1 +1,0 @@
-Done mean the tool should be able to to take away the hours of manual, classification and thinking work of the user who figures out things like which candidates are stuck, what stage they currently are in and mails this info to respective hiring managers.

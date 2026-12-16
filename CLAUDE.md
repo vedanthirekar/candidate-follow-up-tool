@@ -6,7 +6,7 @@ why. It runs the Python package in `stuck_report/` inside the browser with Pyodi
 uploaded or emailed. A first-time user must be done in under 10 minutes, setup included.
 
 **Done means** the office manager no longer spends hours sorting candidates, working out stages and
-writing to hiring managers ([data/DONE.md](data/DONE.md)). Judge every change against that.
+writing to hiring managers ([DONE.md](DONE.md)). Judge every change against that.
 
 Full design: [the web page](docs/superpowers/specs/2026-12-15-web-page-design.md), and
 [the rules and workbook](docs/superpowers/specs/2026-12-12-stuck-report-design.md) (its command-line and email

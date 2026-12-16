@@ -6,7 +6,7 @@ removed. The tool is now only the web page in [2026-12-15-web-page-design.md](20
 
 ## Context
 
-An office manager exports candidates to CSV, then spends hours working out who is stuck, at what stage, and which hiring manager to chase. [DONE.md](../../../data/DONE.md) defines success as removing that manual sorting and thinking.
+An office manager exports candidates to CSV, then spends hours working out who is stuck, at what stage, and which hiring manager to chase. [DONE.md](../../../DONE.md) defines success as removing that manual sorting and thinking.
 
 The tool turns one CSV into:
 1. A tracking workbook for the office manager.
