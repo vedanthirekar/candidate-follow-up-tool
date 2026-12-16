@@ -68,12 +68,52 @@ def test_sample_on_12_december():
 
 
 def test_summary_for_the_page():
-    summary = page(SAMPLE).summary
-    assert (summary["rows_read"], summary["merged"], summary["review_rows"], summary["as_of"]) == (47, 1, 21, "2026-12-12")
+    result = run(SAMPLE)
+    summary = result.result.summary
+    assert (summary["rows_read"], summary["merged"], summary["as_of"], summary["file"]) == (47, 1, "2026-12-12", SAMPLE.name)
     assert summary["counts"] == {"Stuck": 32, "Held back": 9, "Closed": 4, "On track": 1}
+    assert summary["held_back"] == 9
+    # Named managers only, most stuck first. Unassigned has its own entry.
     assert [(m["label"], m["stuck"], m["file"]) for m in summary["managers"]] == [
-        ("Dana Wu", 16, "for-managers/dana-wu.xlsx"), ("Mike Torres", 7, "for-managers/mike-torres.xlsx"),
-        ("Unassigned", 9, "for-managers/unassigned.xlsx")]
+        ("Dana Wu", 16, "for-managers/dana-wu.xlsx"), ("Mike Torres", 7, "for-managers/mike-torres.xlsx")]
+    for manager in summary["managers"]:
+        mine = [r for r in result.everyone if r["Result"] == "Stuck" and r["Hiring manager"] == manager["label"]]
+        assert manager["oldest"] == max(r["Days waiting"] for r in mine if r["Days waiting"] is not None)
+        assert manager["reasons"] == {
+            "no_call": sum(r["Stage"] == "Assessment Completed" for r in mine),
+            "not_booked": sum(r["Stage"] == "Interview Requested" for r in mine),
+            "other": sum(r["Stage"] not in ("Assessment Completed", "Interview Requested") for r in mine)}
+
+
+def test_unassigned_and_review_lists_for_the_page():
+    result = run(SAMPLE)
+    unassigned = result.result.summary["unassigned"]
+    assert (unassigned["stuck"], unassigned["file"]) == (9, "for-managers/unassigned.xlsx")
+    sheet = table(result.book["Unassigned"])
+    assert [(u["name"], u["job"], u["days"]) for u in unassigned["rows"]] == [
+        (r["Name"] or r["Email"], r["Job"], None if r["Days waiting"] == "Unknown" else r["Days waiting"]) for r in sheet]
+    assert all(u["status"] and u["reason"] for u in unassigned["rows"])
+    review = result.result.summary["review"]
+    assert [(r["row"], r["problem"], r["fix"]) for r in review] == [
+        (r["Row"], r["Problem"], r["How to fix"]) for r in result.review]
+    assert len({r["row"] for r in review if r["held"]}) == 9
+
+
+def test_progress_comes_in_four_steps():
+    steps = []
+    page(SAMPLE, progress=lambda step, detail: steps.append((step, detail)))
+    assert [step for step, _ in steps] == [1, 2, 3, 4]
+    assert steps[0][1] == {"rows": 47}
+
+
+def test_problems_say_whether_the_file_or_a_setting_is_wrong():
+    missing = run_for_page((FIXTURES / "missing_column.csv").read_bytes(), "m.csv", "2026-12-12", {})
+    assert missing["kind"] == "file"
+    assert ["Hiring Manager", False] in missing["columns"] and ["Status", True] in missing["columns"]
+    empty = run_for_page((FIXTURES / "empty.csv").read_bytes(), "e.csv", "2026-12-12", {})
+    assert (empty["kind"], empty["columns"]) == ("file", None)
+    setting = run_for_page(SAMPLE.read_bytes(), SAMPLE.name, "2026-12-12", {"limits": {"offer_sent": "x"}})
+    assert setting["ok"] is False and setting["kind"] == "settings"
 
 
 def test_sample_on_30_november():

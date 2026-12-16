@@ -29,7 +29,14 @@ UNCLEAR_DATE = "Day and month order unclear"
 
 
 class InputError(Exception):
-    """The file can't be used. The message is shown to the user as it is."""
+    """The file can't be used. The message is shown to the user as it is.
+
+    columns: for a missing column, each required column with whether the file has it; otherwise None.
+    """
+
+    def __init__(self, message: str, columns: list[tuple[str, bool]] | None = None):
+        super().__init__(message)
+        self.columns = columns
 
 
 @dataclass
@@ -162,9 +169,11 @@ def _match_columns(header, aliases):
     if "name" not in columns and "email" not in columns:
         missing.append("Candidate Name or Email")
     if missing:
+        required = [("Candidate Name or Email", "name" in columns or "email" in columns)]
+        required += [(COLUMNS[field], field in columns) for field in REQUIRED]
         raise InputError(
             f"Missing column: {', '.join(missing)}. If it has another name in your file, rename that column "
-            "heading to the name shown here, save the file as CSV, and try again.")
+            "heading to the name shown here, save the file as CSV, and try again.", required)
 
     notes = [f"The file has no {COLUMNS[f]} column." for f in COLUMNS if f not in columns]
     ignored = [title for i, title in enumerate(header) if title and i not in columns.values()]

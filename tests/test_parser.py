@@ -75,6 +75,20 @@ def test_missing_column_advice_is_for_the_person_with_the_file(parse):
     assert "config.ini" not in str(stopped.value)
 
 
+def test_missing_columns_come_with_a_found_or_missing_list(parse):
+    # The page shows this as a table, so the office manager sees what to turn on in the export.
+    with pytest.raises(InputError) as stopped:
+        parse("Candidate Name,Email,Job Title,Status", "Ann,a@x.com,Plumber,Offer Sent")
+    assert stopped.value.columns == [("Candidate Name or Email", True), ("Job Title", True),
+                                     ("Hiring Manager", False), ("Status", True), ("Status Date", False)]
+
+
+def test_other_file_problems_have_no_column_list(parse):
+    with pytest.raises(InputError) as stopped:
+        parse(HEADER + ",Status", row() + ",Rejected")
+    assert stopped.value.columns is None
+
+
 def test_name_column_may_be_missing_if_email_is_there(parse):
     result = parse("Email,Job Title,Hiring Manager,Status,Status Date", "a@x.com,Plumber,Mike,Offer Sent,12-Nov-26")
     assert result.applications[0].email == "a@x.com"

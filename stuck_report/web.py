@@ -8,13 +8,16 @@ from datetime import date
 from pathlib import Path
 
 from .config import ConfigError, load_config
-from .parser import InputError, parse_file
-from .rules import BUCKETS, evaluate
+from .parser import InputError, key, parse_file
+from .rules import BUCKETS, HELD, evaluate
 from .workbook import write_manager_files, write_tracker
 
 SECTIONS = ("limits", "statuses", "columns")  # the only settings there are; anything else in config.ini is left out
 DEFAULT_SETTINGS: str | None = None  # the page's build sets this; otherwise config.ini next to the package is used
 MANAGERS_FOLDER = "for-managers"
+# The page's reason bar has three parts. Rules 3 and 4 are decided by status alone, so the status says which part.
+REASON_GROUPS = {"assessment completed": "no_call", "interview requested": "not_booked"}
+STEPS = 4  # read the file, check dates and statuses, sort by manager, build the Excel files
 
 
 @dataclass(frozen=True)
@@ -26,7 +29,9 @@ class PageResult:
 
 
 def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | None = None,
-                  closed: list[str] | None = None, settings: str | None = None) -> PageResult:
+                  closed: list[str] | None = None, settings: str | None = None, progress=None) -> PageResult:
+    """progress(step, detail) is called after each of the STEPS steps, if given."""
+    progress = progress or (lambda step, detail: None)
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         settings_file = temp / "Settings"  # errors read "Settings: ..." on the page
@@ -37,36 +42,64 @@ def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | N
         csv_file = temp / "input" / source
         csv_file.parent.mkdir()
         csv_file.write_bytes(csv_bytes)
-        report = evaluate(parse_file(csv_file, config.aliases), config.limits, config.closed, as_of)
+        parsed = parse_file(csv_file, config.aliases)
+        progress(1, {"rows": parsed.rows_read})
+        report = evaluate(parsed, config.limits, config.closed, as_of)
+        progress(2, {})
 
         out = temp / "out"
         out.mkdir()
         write_tracker(report, source, out / "tracker.xlsx")
+        progress(3, {})
         files = {"tracker.xlsx": (out / "tracker.xlsx").read_bytes()}
-        managers = []
+        written = {}
         for file in write_manager_files(report, out / MANAGERS_FOLDER):
-            name = f"{MANAGERS_FOLDER}/{file.path.name}"
+            written[file.manager] = name = f"{MANAGERS_FOLDER}/{file.path.name}"
             files[name] = file.path.read_bytes()
-            managers.append({"label": file.label, "file": name, "stuck": file.stuck})
+        zip_bytes = _zip(files)
+        progress(4, {})
 
     summary = {
+        "file": source,
         "rows_read": report.rows_read,
         "as_of": as_of.isoformat(),
         "counts": {bucket: report.count(bucket) for bucket in BUCKETS},
+        "held_back": report.count(HELD),
         "merged": report.merged,
         "review_rows": len({i.row for i in report.issues}),
-        "managers": managers,
+        "managers": sorted((_manager(report, m, written[m]) for m in report.managers() if m in written),
+                           key=lambda m: (-m["stuck"], m["label"].casefold())),
+        "unassigned": {
+            "stuck": len(report.stuck_for("")),
+            "file": written.get(""),
+            "rows": [{"name": r.app.name or r.app.email, "job": r.app.job, "status": r.app.status,
+                      "reason": r.reason, "days": r.days} for r in report.stuck_for("")],
+        },
+        "review": [{"row": i.row, "name": i.name, "problem": i.problem, "fix": i.fix, "held": i.held}
+                   for i in sorted(report.issues, key=lambda i: (not i.held, i.row))],
     }
-    return PageResult(summary, files, f"stuck-report-{as_of.isoformat()}.zip", _zip(files))
+    return PageResult(summary, files, f"stuck-report-{as_of.isoformat()}.zip", zip_bytes)
 
 
-def run_for_page(csv_bytes: bytes, filename: str, as_of: str, choices: dict) -> dict:
+def _manager(report, manager: str, file: str) -> dict:
+    stuck = report.stuck_for(manager)
+    reasons = {"no_call": 0, "not_booked": 0, "other": 0}
+    for result in stuck:
+        reasons[REASON_GROUPS.get(key(result.app.status), "other")] += 1
+    waits = [r.days for r in stuck if r.days is not None]
+    return {"label": manager, "file": file, "stuck": len(stuck), "oldest": max(waits, default=None), "reasons": reasons}
+
+
+def run_for_page(csv_bytes: bytes, filename: str, as_of: str, choices: dict, progress=None) -> dict:
     """What the page receives. Problems with the file or settings come back as a plain message to show."""
     try:
         result = build_outputs(csv_bytes, filename, date.fromisoformat(as_of),
-                               choices.get("limits") or None, choices.get("closed"))
-    except (InputError, ConfigError) as error:
-        return {"ok": False, "message": str(error)}
+                               choices.get("limits") or None, choices.get("closed"), progress=progress)
+    except InputError as error:
+        columns = [[title, found] for title, found in error.columns] if error.columns else None
+        return {"ok": False, "kind": "file", "message": str(error), "columns": columns}
+    except ConfigError as error:
+        return {"ok": False, "kind": "settings", "message": str(error), "columns": None}
     return {"ok": True, "summary": result.summary, "files": result.files,
             "zip_name": result.zip_name, "zip": result.zip_bytes}
 

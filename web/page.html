@@ -3,118 +3,390 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net; worker-src blob:; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data: blob:; form-action 'none'; base-uri 'none'">
 <title>Stuck candidate report</title>
+<!-- Fonts come from jsDelivr, the same host as the Python engine, so the page talks to no one else. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.2/wght.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.2/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.2/500.css">
 <style>
-  :root { --ink: #1d2733; --muted: #5b6876; --line: #d9dee4; --brand: #1f3a5f; --soft: #f4f6f8; --bad: #9b1c1c; --badbg: #fdecec; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
-  main { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  h2 { font-size: 1.15rem; margin: 0 0 12px; }
-  p { margin: 0 0 12px; }
-  .lead { color: var(--muted); margin-bottom: 24px; }
-  .status { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--soft); border-radius: 8px; margin-bottom: 20px; color: var(--muted); }
-  .status.ready { color: #1e6b3a; }
-  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin 0.9s linear infinite; flex: none; }
-  .ready .spinner, .stopped .spinner { display: none; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 16px; }
-  label.field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.95rem; }
-  input[type=date], input[type=number], textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
-  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 28px 20px; text-align: center; cursor: pointer; margin-bottom: 16px; background: #fff; }
-  .drop:hover, .drop.over { border-color: var(--brand); background: var(--soft); }
-  .drop strong { display: block; font-size: 1.05rem; }
-  .drop .file { color: var(--brand); font-weight: 600; margin-top: 6px; }
-  button { font: inherit; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--brand); background: #fff; color: var(--brand); }
-  button.primary { background: var(--brand); color: #fff; font-weight: 600; padding: 11px 22px; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .error { background: var(--badbg); color: var(--bad); border-radius: 8px; padding: 12px 14px; margin: 16px 0; white-space: pre-wrap; }
-  .results { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 24px; }
-  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
-  .count { background: var(--soft); border-radius: 6px; padding: 6px 12px; }
-  .count b { font-size: 1.1rem; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-  td.num { width: 90px; }
-  td.act { width: 1%; white-space: nowrap; }
-  .note { color: var(--muted); font-size: 0.9rem; }
-  details { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
-  summary { cursor: pointer; font-weight: 600; }
-  .limits { display: grid; grid-template-columns: 1fr 90px; gap: 8px 16px; align-items: center; margin: 12px 0; }
-  .limits input { width: 90px; }
-  textarea { width: 100%; min-height: 56px; }
-  [hidden] { display: none !important; }
+:root{
+  /* Sage + forest */
+  --page:#F3F2EC; --surface:#FFFFFF; --file-bg:#FAFBF7; --tint:#EEF3EC;
+  --ink:#1E2A1E; --ink-2:#3B463A; --ink-3:#545E52; --muted:#61695F;
+  --border:#E3E5DD; --line:#ECEEE6; --input-border:#D6D9CF; --dashed:#C9CDC0; --track:#EEF0E8;
+  --accent:#3F6B3A; --accent-hover:#2C4C29; --accent-2:#86A57F; --accent-3:#C5D6BF;
+  --warn-bg:#FFFBEB; --warn-border:#FDE68A; --warn-chip:#FEF3C7; --warn-text:#78350F; --warn-icon:#B45309; --warn-num:#92400E;
+  --err-bg:#FEF2F2; --err-border:#FECACA; --err-text:#7F1D1D; --err-icon:#B91C1C;
+  --font:"Inter Variable",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r-sm:6px; --r:8px; --r-md:10px; --r-lg:12px; --r-xl:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--page);font-size:14px;line-height:1.4}
+a{color:var(--accent)} a:hover{color:var(--accent-hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* ---------- layout ---------- */
+.app{display:flex;flex-wrap:wrap;min-height:100vh;position:relative}
+.sidebar{flex:1 1 320px;max-width:360px;background:var(--surface);border-right:1px solid var(--border);padding:28px 24px;display:flex;flex-direction:column;gap:24px}
+.main{flex:999 1 560px;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px}
+.center{flex:1;display:flex;justify-content:center;align-items:center;padding:40px 16px}
+
+/* ---------- sidebar pieces ---------- */
+.brand{display:flex;flex-direction:column;gap:4px}
+.brand__name{font-size:16px;font-weight:700}
+.brand__sub{font-size:12px;color:var(--muted)}
+.cap{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field__head{display:flex;justify-content:space-between;align-items:baseline}
+.input{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--input-border);border-radius:var(--r);padding:10px 12px;width:100%}
+.input--mono{font-family:var(--mono)}
+.input--num{width:48px;text-align:right;font-family:var(--mono);border-radius:var(--r-sm);padding:6px 8px}
+.rules{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.rule{display:flex;align-items:center;gap:10px}
+.rule label{flex:1;color:var(--ink-2)}
+.hint{font-size:12px;color:var(--muted)}
+.link-sm{font-size:12px;text-decoration:none}
+.link-quiet{font-size:12px;text-decoration:none;color:var(--muted)}
+
+.status-banner{display:flex;gap:10px;align-items:center;background:var(--tint);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--accent-hover)}
+.status-banner.is-error{background:var(--err-bg);color:var(--err-text)}
+.status-banner.is-error .spin{display:none}
+.dropzone{font:inherit;color:var(--ink);border:1.5px dashed var(--dashed);border-radius:var(--r-md);padding:20px 14px;background:var(--file-bg);cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;width:100%}
+.dropzone.is-dragover{border-color:var(--accent);background:var(--tint)}
+.dropzone:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.dropzone__title{font-size:14px;font-weight:600}
+.dropzone__sub{font-size:12px;color:var(--muted)}
+.file-card{border:1px dashed var(--dashed);border-radius:var(--r-md);padding:14px;background:var(--file-bg);display:flex;flex-direction:column;gap:2px}
+.file-card__name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-card__meta{font-size:12px;color:var(--muted)}
+.file-card__meta a{text-decoration:none;font-weight:500}
+.file-card.is-error{border:1px solid var(--err-border);background:var(--err-bg)}
+.file-card.is-error .file-card__name,.file-card.is-error .file-card__meta,.file-card.is-error a{color:var(--err-text)}
+.file-card.is-error a{font-weight:600;text-decoration:underline}
+
+/* ---------- buttons ---------- */
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:var(--r);padding:0 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;border:0}
+.btn--primary{font-size:14px;color:#fff;background:var(--accent);width:100%}
+.btn--primary:hover{background:var(--accent-hover);color:#fff}
+.btn--primary[disabled]{color:var(--muted);background:var(--track);cursor:default}
+.btn--primary.is-working{color:#fff;background:var(--accent);opacity:.75}
+.btn--dark{color:#fff;background:var(--ink)} .btn--dark:hover{color:#fff;background:#000}
+.btn--secondary{color:var(--ink);background:var(--surface);border:1px solid var(--input-border)}
+.btn--auto{width:auto;padding:0 18px}
+.link-btn{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.link-btn:hover{color:var(--accent-hover)}
+.spin{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* ---------- results header + tabs ---------- */
+.res-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.res-head h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.res-head p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.res-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto}
+.tabs{overflow-y:hidden}
+h1[tabindex="-1"]:focus{outline:none}
+.narrow-only{display:none}
+@media (max-width:760px){.wide-only{display:none}.narrow-only{display:inline}}
+.tab{font:inherit;font-size:13px;font-weight:500;color:var(--ink-3);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 12px;cursor:pointer;white-space:nowrap;min-height:44px}
+.tab[aria-selected="true"]{font-weight:600;color:var(--ink);border-bottom-color:var(--ink)}
+.tab__n{font-family:var(--mono);font-weight:400;color:var(--muted)}
+.tab__n--warn{color:var(--warn-num)}
+.panel{display:flex;flex-direction:column;gap:20px}
+.intro{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2);max-width:640px}
+
+/* ---------- tables ---------- */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow-x:auto}
+.table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.table th,.table td{border-bottom:1px solid var(--line);padding:13px 16px;text-align:left}
+.table tbody tr:last-child>*{border-bottom:0}
+.table thead th{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 16px}
+.table tbody th{font-weight:600}
+.table .num{text-align:right;font-family:var(--mono)}
+.table .right{text-align:right}
+.table .soft{color:var(--ink-2)}
+.table .quiet{color:var(--ink-3)}
+.table .old{color:var(--warn-icon)}
+.table a{font-weight:600;text-decoration:none}
+
+.reasonbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--track);min-width:120px}
+.reasonbar span:nth-child(1){background:var(--accent)}
+.reasonbar span:nth-child(2){background:var(--accent-2)}
+.reasonbar span:nth-child(3){background:var(--accent-3)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--ink-3)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+.callout{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-md);padding:14px 16px;font-size:13px;line-height:1.5}
+.callout--warn{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text)}
+.callout--warn a{color:var(--warn-text);font-weight:600}
+.callout svg{flex:none;margin-top:2px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:12px;font-weight:500;color:var(--ink-2);background:var(--surface);border:1px solid var(--input-border);border-radius:999px;padding:8px 12px;min-height:32px;cursor:pointer}
+.chip[aria-pressed="true"]{font-weight:600;color:#fff;background:var(--ink);border-color:var(--ink)}
+.badge{display:inline-block;border-radius:var(--r-sm);padding:3px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge--warn{background:var(--warn-chip);color:var(--warn-text)}
+.badge--note{background:var(--track);color:var(--ink-2)}
+.badge--ok{background:var(--tint);color:var(--accent-hover)}
+.badge--err{background:var(--err-bg);color:var(--err-text);font-weight:600}
+.left-out{display:block;margin-top:4px;font-size:12px;color:var(--warn-text)}
+.foot-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;font-size:13px}
+.foot-links a{font-weight:600;text-decoration:none}
+
+/* manager cards (phone) */
+.mgr-cards{display:none;flex-direction:column;gap:10px}
+.mgr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.mgr-card__top,.mgr-card__bottom{display:flex;justify-content:space-between;align-items:center}
+.mgr-card__name{font-size:15px;font-weight:600}
+.mgr-card__bottom{font-size:13px;color:var(--muted)}
+.mgr-card__bottom a{font-weight:600;text-decoration:none;min-height:44px;display:flex;align-items:center}
+
+/* ---------- empty / running / error ---------- */
+.hero{max-width:560px;display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center}
+.hero h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.hero p{margin:0;font-size:15px;line-height:1.55;color:var(--ink-3)}
+.outputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:760px}
+.out-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;display:flex;flex-direction:column;gap:10px}
+.out-card__icon{width:32px;height:32px;border-radius:var(--r);background:var(--tint);display:flex;align-items:center;justify-content:center}
+.out-card__icon--warn{background:var(--warn-chip)}
+.out-card b{font-size:14px}
+.out-card span{font-size:13px;line-height:1.45;color:var(--ink-3)}
+
+.progress-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:28px;display:flex;flex-direction:column;gap:20px}
+.progress-card h1{margin:0;font-size:20px}
+.progress{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--accent);transition:width .3s}
+@media (prefers-reduced-motion:reduce){.progress>span{transition:none}}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.step{display:flex;gap:12px;align-items:center;font-size:14px}
+.step__dot{width:20px;height:20px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center}
+.step.is-done .step__dot{background:var(--accent)}
+.step.is-now{font-weight:600}
+.step.is-todo{color:var(--muted)}
+.step.is-todo .step__dot{border:1.5px solid var(--dashed);width:18px;height:18px;margin:0 1px}
+
+.error-box{width:100%;max-width:520px;display:flex;flex-direction:column;gap:18px}
+.error-box__head{display:flex;gap:14px;align-items:flex-start}
+.error-box__icon{width:36px;height:36px;border-radius:var(--r-md);background:var(--err-bg);display:flex;align-items:center;justify-content:center;flex:none}
+.error-box h1{margin:0 0 6px;font-size:20px}
+.error-box p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2);white-space:pre-wrap}
+
+/* ---------- how it works sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(30,42,30,.32)}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100%;background:var(--surface);box-shadow:-12px 0 32px rgba(30,42,30,.12);padding:28px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+.sheet__head{display:flex;justify-content:space-between;align-items:center}
+.sheet h2{margin:0;font-size:18px}
+.sheet h3{margin:0 0 4px;font-size:14px}
+.sheet p{margin:0;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.icon-btn{width:44px;height:44px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--ink-3);cursor:pointer}
+
+/* ---------- phone ---------- */
+.setup-summary{display:none}
+.setup-full{display:flex;flex-direction:column;gap:24px}
+@media (max-width:760px){
+  .sidebar{max-width:none;border-right:0;border-bottom:1px solid var(--border);padding:16px 20px}
+  .main{padding:16px 16px 40px}
+  .outputs{grid-template-columns:1fr}
+  [data-state="results"] .setup-full:not(.is-editing){display:none}
+  [data-state="results"] .setup-summary{display:flex}
+  .res-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .mgr-table{display:none}
+  .mgr-cards{display:flex}
+}
+.setup-summary{justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;font-size:12px;color:var(--muted)}
+.setup-summary b{display:block;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
 </style>
 </head>
-<body>
-<main>
-  <h1>Stuck candidate report</h1>
-  <p class="lead">Choose your candidate export (CSV). You get the full tracker and one Excel file per hiring manager,
-    listing who is stuck and why. Your file stays on this computer.</p>
+<body data-state="empty">
+<div class="app">
 
-  <div id="status" class="status" role="status"><span class="spinner"></span><span id="status-text">Getting ready… The first time can take up to a minute.</span></div>
-
-  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose the CSV file">
-    <strong>Drop your CSV file here, or click to choose it</strong>
-    <span class="note">The export from your hiring system</span>
-    <div id="file-name" class="file" hidden></div>
-  </div>
-  <input id="file" type="file" accept=".csv,text/csv,.txt" hidden>
-
-  <div class="row">
-    <label class="field">Count waiting days up to
-      <input id="as-of" type="date">
-    </label>
-    <button id="run" class="primary" disabled>Find stuck candidates</button>
-  </div>
-
-  <div id="error" class="error" hidden></div>
-
-  <section id="results" class="results" hidden>
-    <h2 id="results-title"></h2>
-    <div id="counts" class="counts"></div>
-    <table>
-      <thead><tr><th>Send to</th><th>Stuck</th><th></th></tr></thead>
-      <tbody id="managers"></tbody>
-    </table>
-    <p id="nobody" hidden>Nobody is stuck, and there is nothing to check.</p>
-    <div class="row">
-      <button id="get-tracker">Download tracker.xlsx</button>
-      <button id="get-zip">Download everything (.zip)</button>
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" aria-label="Report setup">
+    <div class="brand">
+      <span class="brand__name">Stuck candidate report</span>
+      <span class="brand__sub">Local only · your file never leaves this computer</span>
     </div>
-    <p class="note">tracker.xlsx is for you: a summary, a sheet per hiring manager, everyone in the file, and the
-      Data Review sheet with rows that need fixing. Nothing has been emailed. Attach each manager's file to your
-      own email.</p>
-  </section>
 
-  <details id="settings">
-    <summary>Settings: days before a candidate counts as stuck</summary>
-    <p class="note">A candidate is stuck when they have waited <em>more than</em> this many days. 0 means at once.
-      Your changes are kept in this browser.</p>
-    <div id="limits" class="limits"></div>
-    <label class="field">Statuses that mean the candidate is finished (never stuck), separated by commas
-      <textarea id="closed"></textarea>
-    </label>
-    <p></p>
-    <button id="reset">Reset to the defaults</button>
-  </details>
+    <!-- phone + results: compact summary instead of full setup -->
+    <div class="setup-summary">
+      <span><b id="sum-file"></b><span id="sum-rules"></span></span>
+      <button class="btn btn--secondary btn--auto" type="button" data-action="edit-setup" aria-controls="setup-full" aria-expanded="false">Edit</button>
+    </div>
 
-  <details>
-    <summary>How this works</summary>
-    <p><b>Your file stays on this computer.</b> The page reads it inside your browser. Nothing is uploaded or
-      emailed. It needs an internet connection only to load its free Python engine (Pyodide) when it opens.</p>
-    <p><b>Stuck</b> means one of these, after the number of days in Settings: still "New candidate" or "Send
-      Assessment" though they already have a score; finished the assessment but nobody called; invited to
-      interview but never booked; offer sent with no answer; or no movement in any other open status.</p>
-    <p><b>Held back</b> rows have a data problem the page won't guess about: no date, a date that could be read
-      two ways, two rows for the same person and job that disagree, a missing status, and so on. They're listed
-      on the Data Review sheet with how to fix each one. Fix them in your hiring system and run the next export.</p>
-    <p><b>Unassigned</b> lists stuck candidates with no hiring manager, plus the rows to check. It's for you.</p>
-    <p>The same file and date always give the same answer. No AI is used.</p>
-  </details>
-</main>
+    <div class="setup-full" id="setup-full">
+      <div class="status-banner" id="engine-banner" role="status">
+        <svg class="spin" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>
+        <span id="engine-text">Getting ready. The first time can take up to a minute.</span>
+      </div>
+
+      <div class="field">
+        <span class="cap" id="export-label">1 · Export</span>
+        <label class="dropzone" id="dropzone">
+          <input class="sr-only" id="file" type="file" accept=".csv,text/csv,.txt" aria-labelledby="export-label">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span class="dropzone__title">Drop your CSV here</span>
+          <span class="dropzone__sub">or click to choose the export from your hiring system</span>
+        </label>
+        <div class="file-card" id="file-card" hidden>
+          <span class="file-card__name" id="file-name"></span>
+          <span class="file-card__meta"><span id="file-meta"></span> · <a href="#" data-action="replace" id="file-link">Replace</a></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="cap" for="until">2 · Count waiting days up to</label>
+        <input class="input input--mono" id="until" type="date">
+      </div>
+
+      <div class="field">
+        <div class="field__head">
+          <span class="cap" id="rules-label">3 · Stuck after (days)</span>
+          <a href="#" class="link-sm" data-action="reset-rules">Reset</a>
+        </div>
+        <div class="rules" id="rules" role="group" aria-labelledby="rules-label"></div>
+        <label class="hint" for="finished" style="margin-top:4px">Finished statuses (never stuck)</label>
+        <input class="input" id="finished" autocomplete="off">
+      </div>
+
+      <div>
+        <button class="btn btn--primary" id="run" type="button" disabled>Run report</button>
+      </div>
+    </div>
+    <a href="#" class="link-quiet" data-action="open-how">How this works</a>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main" id="main">
+
+    <!-- EMPTY -->
+    <section class="center" data-show="empty" style="flex-direction:column;gap:28px">
+      <div class="hero">
+        <h1>See who is stuck, and why</h1>
+        <p>Choose your export <span class="wide-only">on the left</span><span class="narrow-only">above</span>. In a few seconds you get these files, ready to send.</p>
+      </div>
+      <div class="outputs">
+        <div class="out-card"><span class="out-card__icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></span><b>Full tracker</b><span>Every candidate, plus the Unassigned and Data Review sheets. For you.</span></div>
+        <div class="out-card"><span class="out-card__icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M16 4a3 3 0 0 1 0 6M21 20c0-2.5-1.5-4.3-4-4.9"/></svg></span><b>One file per manager</b><span>Only their stuck candidates, with the reason for each.</span></div>
+        <div class="out-card"><span class="out-card__icon out-card__icon--warn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warn-icon)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span><b>Rows to fix</b><span>Anything unclear is held back, with how to fix it.</span></div>
+      </div>
+    </section>
+
+    <!-- RUNNING -->
+    <section class="center" data-show="running" hidden>
+      <div class="progress-card" role="status" aria-live="polite">
+        <div><h1>Finding stuck candidates</h1><p class="hint" style="margin:4px 0 0" id="run-file"></p></div>
+        <div class="progress" id="run-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progress"><span style="width:0%"></span></div>
+        <ol class="steps" id="steps"></ol>
+        <p class="hint" style="margin:0">This runs in your browser. Nothing is uploaded.</p>
+      </div>
+    </section>
+
+    <!-- ERROR -->
+    <section class="center" data-show="error" hidden>
+      <div class="error-box" role="alert">
+        <div class="error-box__head">
+          <span class="error-box__icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--err-icon)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
+          <div><h1 id="err-title"></h1><p id="err-text"></p></div>
+        </div>
+        <div class="table-wrap" id="err-columns" hidden>
+          <table class="table">
+            <thead><tr><th scope="col">Column</th><th scope="col" class="right">In your file</th></tr></thead>
+            <tbody id="err-rows"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn--primary btn--auto" type="button" data-action="replace" id="err-choose">Choose another file</button>
+          <button class="btn btn--secondary btn--auto" type="button" data-action="open-how">How this works</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section data-show="results" hidden style="display:flex;flex-direction:column;gap:20px">
+      <div class="res-head">
+        <div>
+          <h1 id="res-title" tabindex="-1"></h1>
+          <p id="res-sub"></p>
+        </div>
+        <div class="res-actions">
+          <a class="btn btn--secondary" id="dl-tracker" href="#" download="tracker.xlsx">Full tracker .xlsx</a>
+          <a class="btn btn--dark" id="dl-zip" href="#" download>All manager files .zip</a>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Result lists">
+        <button class="tab" role="tab" id="t-mgr" aria-controls="p-mgr" aria-selected="true">By manager <span class="tab__n" id="n-mgr">0</span></button>
+        <button class="tab" role="tab" id="t-un" aria-controls="p-un" aria-selected="false" tabindex="-1">Unassigned <span class="tab__n" id="n-un">0</span></button>
+        <button class="tab" role="tab" id="t-rev" aria-controls="p-rev" aria-selected="false" tabindex="-1">Data review <span class="tab__n tab__n--warn" id="n-rev">0</span></button>
+      </div>
+
+      <!-- By manager -->
+      <div class="panel" role="tabpanel" id="p-mgr" aria-labelledby="t-mgr">
+        <div class="table-wrap mgr-table" id="mgr-table">
+          <table class="table" style="min-width:620px">
+            <thead><tr><th scope="col" style="width:28%">Manager</th><th scope="col" style="width:34%">Stuck by reason</th><th scope="col" class="right" style="width:10%">Total</th><th scope="col" class="right" style="width:12%">Oldest</th><th scope="col" style="width:16%"><span class="sr-only">Download</span></th></tr></thead>
+            <tbody id="mgr-rows"></tbody>
+          </table>
+        </div>
+        <div class="mgr-cards" id="mgr-cards"></div>
+        <p class="intro" id="mgr-empty" hidden>No hiring manager has anyone stuck.</p>
+        <div class="legend" id="mgr-legend"><span><i style="background:var(--accent)"></i>Assessment done, no call</span><span><i style="background:var(--accent-2)"></i>Interview never booked</span><span><i style="background:var(--accent-3)"></i>Other reasons</span></div>
+        <div class="callout callout--warn" id="held-callout">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warn-icon)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span><span id="held-text"></span> <a href="#" data-action="goto-review">Open Data review</a></span>
+        </div>
+      </div>
+
+      <!-- Unassigned -->
+      <div class="panel" role="tabpanel" id="p-un" aria-labelledby="t-un" hidden>
+        <p class="intro">Stuck candidates with no hiring manager on file. These are for you to route. They are also on the Unassigned sheet of the full tracker.</p>
+        <div class="table-wrap" id="un-table">
+          <table class="table" style="min-width:620px">
+            <thead><tr><th scope="col" style="width:22%">Candidate</th><th scope="col" style="width:20%">Job</th><th scope="col" style="width:20%">Status</th><th scope="col" style="width:26%">Why stuck</th><th scope="col" class="right" style="width:12%">Waiting</th></tr></thead>
+            <tbody id="un-rows"></tbody>
+          </table>
+        </div>
+        <p class="intro" id="un-empty" hidden>No unassigned candidates.</p>
+        <div class="foot-links"><a href="#" id="dl-unassigned" download="unassigned.xlsx">Download unassigned.xlsx</a></div>
+      </div>
+
+      <!-- Data review -->
+      <div class="panel" role="tabpanel" id="p-rev" aria-labelledby="t-rev" hidden>
+        <p class="intro">These rows need a look because the page won't guess. Rows marked “Left out” aren't in any manager's file. Fix each one in your hiring system, then run the next export.</p>
+        <div class="chips" id="chips" role="group" aria-label="Filter by problem"></div>
+        <div class="table-wrap" id="rev-table">
+          <table class="table" style="min-width:620px">
+            <thead><tr><th scope="col" style="width:8%">Row</th><th scope="col" style="width:18%">Candidate</th><th scope="col" style="width:28%">Problem</th><th scope="col" style="width:46%">How to fix</th></tr></thead>
+            <tbody id="rev-rows"></tbody>
+          </table>
+        </div>
+        <p class="intro" id="rev-empty" hidden>Nothing to review.</p>
+        <div class="foot-links"><span class="hint" id="copy-status" role="status"></span><button class="link-btn" type="button" data-action="copy-review" id="copy-review">Copy this list</button></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- HOW THIS WORKS (side sheet) -->
+  <div class="scrim" data-sheet hidden data-action="close-how"></div>
+  <div class="sheet" data-sheet hidden role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="sheet__head">
+      <h2 id="how-title">How this works</h2>
+      <button class="icon-btn" type="button" aria-label="Close" data-action="close-how"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div><h3>Your file stays here</h3><p>The page reads it inside your browser. Nothing is uploaded or emailed. It only needs the internet once, to load its free Python engine when it opens.</p></div>
+    <div><h3>What "stuck" means</h3><p>Still New or Send Assessment though they already have a score; finished the assessment but nobody called; invited to interview but never booked; offer sent with no answer; or no movement in any other open status. Each one waits the number of days set in step 3 first.</p></div>
+    <div><h3>Held back rows</h3><p>Rows with a data problem the page will not guess about: no date, a date that could be read two ways, two rows for the same person and job that disagree, a missing status. They are on the Data Review sheet with how to fix each one.</p></div>
+    <div><h3>Unassigned</h3><p>Stuck candidates with no hiring manager, plus the rows to check. It is for you.</p></div>
+    <div><h3>Same answer every time</h3><p>The same file and date always give the same result. No AI is used.</p></div>
+  </div>
+</div>
 
 <script>
 /*BUNDLE*/
@@ -124,15 +396,19 @@
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const STORE = "stuck-report-settings-v1";
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const LIMIT_LABELS = {
-  new_candidate_with_score: "Still “New candidate” but already has a score",
-  send_assessment_with_score: "Still “Send Assessment” but already has a score",
-  assessment_completed: "Finished the assessment, nobody has called",
-  interview_requested: "Invited to interview, never booked",
+const RULE_LABELS = {
+  new_candidate_with_score: "New, already scored",
+  send_assessment_with_score: "Send Assessment, scored",
+  assessment_completed: "Assessment done, no call",
+  interview_requested: "Interview never booked",
   offer_sent: "Offer sent, no answer",
   any_other_status: "Any other open status",
 };
+const STEPS_NOW = ["Reading the file", "Checking dates and statuses", "Sorting candidates by manager", "Building the Excel files"];
+const STEPS_DONE = ["Read the file", "Checked dates and statuses", "Sorted candidates by manager", "Built the Excel files"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const TICK = '<svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+const SPINNER = (size, color) => `<svg class="spin" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>`;
 
 // Runs Python. The same code works inside a Web Worker or, if the browser refuses one, on the page itself.
 // It only passes data to stuck_report.web and back; every decision about candidates is made in Python.
@@ -156,8 +432,10 @@ del bundle
 from js import Object
 from pyodide.ffi import to_js
 
-def run_page(data, filename, as_of, choices):
-    result = _web.run_for_page(bytes(data.to_py()), filename, as_of, json.loads(choices))
+def run_page(data, filename, as_of, choices, notify):
+    def progress(step, detail):
+        notify(step, json.dumps(detail))
+    result = _web.run_for_page(bytes(data.to_py()), filename, as_of, json.loads(choices), progress)
     return to_js(result, dict_converter=Object.fromEntries)
 `;
   let pyodide = null;
@@ -173,7 +451,8 @@ def run_page(data, filename, as_of, choices):
         runPage = pyodide.globals.get("run_page");
         scope.postMessage({ type: "ready", defaults: JSON.parse(pyodide.globals.get("defaults_json")) });
       } else if (message.type === "run") {
-        const result = runPage(message.data, message.filename, message.asOf, JSON.stringify(message.choices));
+        const notify = (step, detail) => scope.postMessage({ type: "progress", step, detail: JSON.parse(detail) });
+        const result = runPage(message.data, message.filename, message.asOf, JSON.stringify(message.choices), notify);
         scope.postMessage({ type: "result", result });
       }
     } catch (error) {
@@ -183,43 +462,93 @@ def run_page(data, filename, as_of, choices):
 }
 
 const $ = (id) => document.getElementById(id);
-const state = { send: null, defaults: null, file: null, result: null, onPage: false, slowTimer: null };
+const ui = {
+  send: null, defaults: null, onPage: false, slowTimer: null, engineFailed: false,
+  file: null, state: "empty", error: null, result: null, rows: null, urls: [], filter: null, progress: 0, lastFocus: null,
+};
 
-function setStatus(text, kind) {
-  $("status").className = "status" + (kind ? " " + kind : "");
-  $("status-text").textContent = text;
+// --- small helpers ------------------------------------------------------------
+
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
+const longDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+const days = (n) => (n == null ? "—" : `${n}d`);
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (name === "class") node.className = value;
+    else if (name === "text") node.textContent = value;
+    else node.setAttribute(name, value);
+  }
+  node.append(...children);
+  return node;
 }
 
-function showError(text) {
-  $("error").textContent = text;
-  $("error").hidden = !text;
+function today() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
 }
 
-function refreshButton() {
-  $("run").disabled = !(state.send && state.defaults && state.file);
+// --- states -------------------------------------------------------------------
+
+function setState(state) {
+  ui.state = state;
+  document.body.dataset.state = state;
+  for (const node of document.querySelectorAll("[data-show]")) node.hidden = !node.dataset.show.split(" ").includes(state);
+  refreshSidebar();
 }
+
+function refreshSidebar() {
+  const banner = $("engine-banner");
+  banner.hidden = Boolean(ui.defaults);
+  banner.classList.toggle("is-error", ui.engineFailed);
+
+  $("dropzone").hidden = Boolean(ui.file);
+  $("file-card").hidden = !ui.file;
+  const fileError = ui.state === "error" && ui.error && ui.error.kind === "file";
+  $("file-card").classList.toggle("is-error", fileError);
+  if (ui.file) {
+    $("file-name").textContent = ui.file.name;
+    $("file-meta").textContent = fileError ? "Can't use this file"
+      : ui.state === "results" && ui.rows != null ? plural(ui.rows, "row", "rows")
+      : ui.state === "running" ? "Working" : "Ready to run";
+    $("file-link").textContent = fileError ? "Choose another" : "Replace";
+  }
+
+  const run = $("run");
+  const working = ui.state === "running";
+  run.disabled = working || !(ui.defaults && ui.file);
+  run.classList.toggle("is-working", working);
+  run.innerHTML = working ? SPINNER(14, "currentColor") + "Working…" : "Run report";
+
+  $("sum-file").textContent = ui.file ? ui.file.name : "";
+  $("sum-rules").textContent = `Up to ${$("until").value || today()} · ${customRules() ? "your rules" : "default rules"}`;
+}
+
+// --- the Python engine --------------------------------------------------------
 
 function handle(message) {
   if (message.type === "ready") {
-    clearTimeout(state.slowTimer);
-    showError("");
-    state.defaults = message.defaults;
-    fillSettings();
-    setStatus(state.onPage ? "Ready. (Large files can take a minute and the page may pause while it works.)" : "Ready.", "ready");
-    refreshButton();
+    clearTimeout(ui.slowTimer);
+    ui.defaults = message.defaults;
+    fillRules();
+    refreshSidebar();
+  } else if (message.type === "progress") {
+    if (message.step === 1) ui.rows = message.detail.rows;
+    ui.progress = message.step;
+    renderProgress();
   } else if (message.type === "result") {
     finishRun(message.result);
   } else if (message.type === "failed") {
     if (message.stage === "boot") return bootFailed(message.detail);
-    $("run").textContent = "Find stuck candidates";
-    refreshButton();
-    setStatus("Ready.", "ready");
-    showError("Something went wrong, and nothing was produced. Please pass this on to whoever set up the tool:\n\n" + message.detail);
+    showError({ kind: "unexpected", title: "Something went wrong",
+      message: "Nothing was produced. Please pass this on to whoever set up the tool:\n\n" + message.detail });
   }
 }
 
 function startOnPage() {
-  state.onPage = true;
+  ui.onPage = true;
   const scope = { postMessage: (message) => setTimeout(() => handle(message), 0) };
   const loadScript = (url) => new Promise((resolve, reject) => {
     const tag = document.createElement("script");
@@ -229,8 +558,8 @@ function startOnPage() {
     document.head.append(tag);
   });
   engineMain(scope, loadScript, PYODIDE_URL);
-  state.send = (message) => setTimeout(() => scope.onmessage({ data: message }), 50);
-  state.send({ type: "boot", bundle: BUNDLE });
+  ui.send = (message) => setTimeout(() => scope.onmessage({ data: message }), 50);
+  ui.send({ type: "boot", bundle: BUNDLE });
 }
 
 function startInWorker() {
@@ -249,187 +578,411 @@ function startInWorker() {
     event.preventDefault();
     if (!started) { worker.terminate(); startOnPage(); }
   };
-  state.send = (message, transfer) => worker.postMessage(message, transfer || []);
-  state.send({ type: "boot", bundle: BUNDLE });
+  ui.send = (message, transfer) => worker.postMessage(message, transfer || []);
+  ui.send({ type: "boot", bundle: BUNDLE });
 }
 
 function bootFailed(detail) {
-  clearTimeout(state.slowTimer);
-  state.send = null;
-  setStatus("Couldn't get ready.", "stopped");
-  showError("The page couldn't load its Python engine. Check the internet connection and open the page again.\n\nDetails: " + detail);
+  clearTimeout(ui.slowTimer);
+  ui.send = null;
+  ui.engineFailed = true;
+  $("engine-text").textContent = "Couldn't load the Python engine. Check the internet connection and open the page again.";
+  showError({ kind: "engine", title: "The page couldn't get ready",
+    message: "It couldn't load its Python engine. Check the internet connection and open the page again.\n\nDetails: " + detail });
 }
 
-// --- settings ---------------------------------------------------------------
+// --- settings -----------------------------------------------------------------
 
 function saved() {
   try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (error) { return {}; }
 }
 
-function fillSettings() {
+function fillRules() {
   const mine = saved();
-  const box = $("limits");
+  const box = $("rules");
   box.textContent = "";
-  for (const [name, value] of Object.entries(state.defaults.limits)) {
-    const label = document.createElement("label");
-    label.textContent = LIMIT_LABELS[name] || name;
-    label.htmlFor = "limit-" + name;
-    const input = document.createElement("input");
-    Object.assign(input, { type: "number", min: "0", step: "1", id: "limit-" + name });
+  for (const [name, value] of Object.entries(ui.defaults.limits)) {
+    const input = el("input", { class: "input input--num", id: "r-" + name, inputmode: "numeric", autocomplete: "off" });
     input.dataset.name = name;
     input.value = mine.limits && name in mine.limits ? mine.limits[name] : value;
     input.addEventListener("input", saveSettings);
-    box.append(label, input);
+    box.append(el("div", { class: "rule" }, el("label", { for: "r-" + name, text: RULE_LABELS[name] || name }), input));
   }
-  $("closed").value = typeof mine.closed === "string" ? mine.closed : state.defaults.closed.join(", ");
+  $("finished").value = typeof mine.closed === "string" ? mine.closed : ui.defaults.closed.join(", ");
+}
+
+function limits() {
+  const values = {};
+  for (const input of $("rules").querySelectorAll("input")) values[input.dataset.name] = input.value.trim();
+  return values;
 }
 
 function choices() {
-  const limits = {};
-  for (const input of $("limits").querySelectorAll("input")) limits[input.dataset.name] = input.value;
-  return { limits, closed: $("closed").value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean) };
+  return { limits: limits(), closed: $("finished").value.split(",").map((s) => s.trim()).filter(Boolean) };
+}
+
+function customRules() {
+  if (!ui.defaults) return false;
+  const now = limits();
+  return Object.entries(ui.defaults.limits).some(([name, value]) => name in now && String(value) !== now[name])
+    || $("finished").value.trim() !== ui.defaults.closed.join(", ");
 }
 
 function saveSettings() {
-  const limits = {};
-  for (const input of $("limits").querySelectorAll("input")) limits[input.dataset.name] = input.value;
-  try { localStorage.setItem(STORE, JSON.stringify({ limits, closed: $("closed").value })); } catch (error) { /* private mode */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ limits: limits(), closed: $("finished").value })); } catch (error) { /* private mode */ }
+  refreshSidebar();
 }
 
-// --- running ----------------------------------------------------------------
+// --- choosing a file and running ----------------------------------------------
 
-function today() {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+function forgetResults() {
+  for (const url of ui.urls) URL.revokeObjectURL(url);
+  ui.urls = [];
+  ui.result = null;
+  ui.rows = null;
 }
 
 function pickFile(file) {
-  if (!file) return;
-  state.file = file;
-  $("file-name").textContent = file.name;
-  $("file-name").hidden = false;
-  showError("");
-  refreshButton();
+  if (!file || ui.state === "running") return;
+  forgetResults();
+  ui.file = file;
+  ui.error = null;
+  setState(ui.engineFailed ? "error" : "empty");
+  if (!ui.engineFailed) $("run").focus();
+}
+
+function replaceFile() {
+  if (ui.state === "running") return;
+  forgetResults();
+  ui.file = null;
+  ui.error = null;
+  $("file").value = "";
+  setState(ui.engineFailed ? "error" : "empty");
+  $("file").click();
 }
 
 async function run() {
-  if (!state.file) return;
-  showError("");
-  $("results").hidden = true;
-  $("run").disabled = true;
-  $("run").textContent = "Working…";
-  setStatus(state.onPage ? "Working… The page may pause for a minute on large files." : "Working…");
-  const data = new Uint8Array(await state.file.arrayBuffer());
-  const asOf = $("as-of").value || today();
-  $("as-of").value = asOf;
-  state.send({ type: "run", data, filename: state.file.name, asOf, choices: choices() }, [data.buffer]);
+  if (!ui.defaults || !ui.file || ui.state === "running") return;
+  forgetResults();
+  ui.error = null;
+  ui.progress = 0;
+  setState("running");
+  renderProgress();
+  const data = new Uint8Array(await ui.file.arrayBuffer());
+  const asOf = $("until").value || today();
+  $("until").value = asOf;
+  ui.send({ type: "run", data, filename: ui.file.name, asOf, choices: choices() }, [data.buffer]);
+}
+
+function renderProgress() {
+  $("run-file").textContent = ui.file.name + (ui.rows != null ? " · " + plural(ui.rows, "row", "rows") : "");
+  const percent = Math.round((ui.progress / STEPS_NOW.length) * 100);
+  $("run-bar").setAttribute("aria-valuenow", percent);
+  $("run-bar").firstElementChild.style.width = percent + "%";
+  const list = $("steps");
+  list.textContent = "";
+  STEPS_NOW.forEach((label, index) => {
+    const done = index < ui.progress;
+    const now = index === ui.progress;
+    const item = el("li", { class: "step " + (done ? "is-done" : now ? "is-now" : "is-todo") });
+    if (now) item.setAttribute("aria-current", "step");
+    const dot = el("span", { class: "step__dot" });
+    dot.innerHTML = done ? TICK : now ? SPINNER(16, "var(--accent)") : "";
+    const text = done ? (index === 0 && ui.rows != null ? `Read ${plural(ui.rows, "row", "rows")}` : STEPS_DONE[index]) : label;
+    item.append(dot, text);
+    list.append(item);
+  });
 }
 
 function finishRun(result) {
-  $("run").textContent = "Find stuck candidates";
-  refreshButton();
-  setStatus("Ready.", "ready");
-  if (!result.ok) {
-    showError("Stopped: " + result.message);
-    return;
-  }
-  state.result = result;
-  const s = result.summary;
-  const [year, month, day] = s.as_of.split("-").map(Number);
-  $("results-title").textContent = `${s.rows_read} rows read, counted up to ${day} ${MONTHS[month - 1]} ${year}`;
-
-  const counts = $("counts");
-  counts.textContent = "";
-  const parts = [["Stuck", s.counts["Stuck"]], ["Held back", s.counts["Held back"]], ["On track", s.counts["On track"]],
-                 ["Closed", s.counts["Closed"]], ["Merged duplicates", s.merged], ["Rows to check", s.review_rows]];
-  for (const [label, value] of parts) {
-    const chip = document.createElement("span");
-    chip.className = "count";
-    const number = document.createElement("b");
-    number.textContent = value;
-    chip.append(number, " " + label.toLowerCase());
-    counts.append(chip);
-  }
-
-  const body = $("managers");
-  body.textContent = "";
-  for (const manager of s.managers) {
-    const row = body.insertRow();
-    const who = row.insertCell();
-    who.textContent = manager.label;
-    if (manager.label === "Unassigned") {
-      const note = document.createElement("div");
-      note.className = "note";
-      note.textContent = "No hiring manager. For you, with the " + s.review_rows + " rows to check.";
-      who.append(note);
-    }
-    const stuck = row.insertCell();
-    stuck.className = "num";
-    stuck.textContent = manager.stuck;
-    const action = row.insertCell();
-    action.className = "act";
-    const button = document.createElement("button");
-    const name = manager.file.split("/").pop();
-    button.textContent = "Download " + name;
-    button.addEventListener("click", () => download(name, result.files[manager.file], XLSX));
-    action.append(button);
-  }
-  $("nobody").hidden = s.managers.length > 0;
-  $("results").hidden = false;
-  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!result.ok) return showError({ kind: result.kind, message: result.message, columns: result.columns });
+  ui.result = result;
+  ui.rows = result.summary.rows_read;
+  renderResults();
+  setState("results");
+  selectTab($("t-mgr"), false);
+  $("res-title").focus();
 }
 
-function download(name, bytes, type) {
+// --- error state --------------------------------------------------------------
+
+function showError(error) {
+  ui.error = error;
+  const columns = error.columns || null;
+  let title = error.title;
+  let text = error.message;
+  if (columns) {
+    const missing = columns.filter(([, found]) => !found).length;
+    title = `This file is missing ${plural(missing, "column", "columns")}`;
+    text = "The report needs these columns to work. Export again from your hiring system with them turned on, then "
+      + "choose the new file. If a column is there under another name, rename its heading to the name shown here.";
+  } else if (!title) {
+    title = error.kind === "settings" ? "Check the settings" : "Can't use this file";
+    if (error.kind === "settings") text += "\n\nChange it in step 3 " + (matchMedia("(max-width:760px)").matches ? "above" : "on the left") + ", then run the report again.";
+  }
+  $("err-title").textContent = title;
+  $("err-text").textContent = text;
+  $("err-columns").hidden = !columns;
+  const rows = $("err-rows");
+  rows.textContent = "";
+  for (const [name, found] of columns || []) {
+    rows.append(el("tr", {},
+      el("th", { scope: "row", style: "font-weight:500", text: name }),
+      el("td", { class: "right" }, el("span", { class: "badge " + (found ? "badge--ok" : "badge--err"), text: found ? "Found" : "Missing" }))));
+  }
+  $("err-choose").hidden = error.kind !== "file";
+  setState("error");
+}
+
+// --- results state ------------------------------------------------------------
+
+function fileUrl(bytes, type) {
   const url = URL.createObjectURL(new Blob([bytes], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  ui.urls.push(url);
+  return url;
 }
 
-// --- wiring -----------------------------------------------------------------
+function reasonBar(reasons, total) {
+  const parts = [reasons.no_call, reasons.not_booked, reasons.other].map((n) => (total ? (n / total) * 100 : 0));
+  const bar = el("div", { class: "reasonbar", role: "img",
+    "aria-label": `${Math.round(parts[0])}% no call, ${Math.round(parts[1])}% not booked, ${Math.round(parts[2])}% other` });
+  for (const part of parts) bar.append(el("span", { style: `width:${part}%` }));
+  return bar;
+}
 
-$("as-of").value = today();
-$("drop").addEventListener("click", () => $("file").click());
-$("drop").addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("file").click(); } });
-$("file").addEventListener("change", () => pickFile($("file").files[0]));
-for (const name of ["dragenter", "dragover"]) {
-  $("drop").addEventListener(name, (event) => { event.preventDefault(); $("drop").classList.add("over"); });
+function downloadLink(manager, url) {
+  const name = manager.file.split("/").pop();
+  return el("a", { href: url, download: name }, "Download", el("span", { class: "sr-only", text: ` ${manager.label}'s file` }));
 }
-for (const name of ["dragleave", "drop"]) {
-  $("drop").addEventListener(name, () => $("drop").classList.remove("over"));
+
+function renderResults() {
+  const result = ui.result;
+  const s = result.summary;
+  const stuck = s.counts["Stuck"];
+  const unassigned = s.unassigned;
+  $("res-title").textContent = stuck === 0 ? "No candidates are stuck"
+    : stuck === 1 ? "1 candidate is stuck" : `${fmt(stuck)} candidates are stuck`;
+  $("res-sub").textContent = [`Across ${plural(s.managers.length, "hiring manager", "hiring managers")}`,
+    `${fmt(unassigned.stuck)} unassigned`, `${plural(s.held_back, "row", "rows")} held back`,
+    `counted to ${longDate(s.as_of)}`].join(" · ");
+  $("dl-tracker").href = fileUrl(result.files["tracker.xlsx"], XLSX);
+  $("dl-zip").href = fileUrl(result.zip, "application/zip");
+  $("dl-zip").download = result.zip_name;
+
+  $("n-mgr").textContent = s.managers.length;
+  $("n-un").textContent = unassigned.stuck;
+  $("n-rev").textContent = s.review.length;
+
+  // By manager
+  const oldest = Math.max(-1, ...s.managers.map((m) => (m.oldest == null ? -1 : m.oldest)));
+  const rows = $("mgr-rows");
+  const cards = $("mgr-cards");
+  rows.textContent = "";
+  cards.textContent = "";
+  for (const manager of s.managers) {
+    const url = fileUrl(result.files[manager.file], XLSX);
+    const isOldest = manager.oldest != null && manager.oldest === oldest;
+    rows.append(el("tr", {},
+      el("th", { scope: "row", text: manager.label }),
+      el("td", {}, reasonBar(manager.reasons, manager.stuck)),
+      el("td", { class: "num", text: fmt(manager.stuck) }),
+      el("td", { class: "num" + (isOldest ? " old" : ""), text: days(manager.oldest) }),
+      el("td", { class: "right" }, downloadLink(manager, url))));
+    cards.append(el("div", { class: "mgr-card" },
+      el("div", { class: "mgr-card__top" }, el("span", { class: "mgr-card__name", text: manager.label }), el("span", { class: "mono", text: fmt(manager.stuck) })),
+      reasonBar(manager.reasons, manager.stuck),
+      el("div", { class: "mgr-card__bottom" },
+        el("span", { text: manager.oldest == null ? "Oldest unknown" : `Oldest ${plural(manager.oldest, "day", "days")}` }),
+        downloadLink(manager, url))));
+  }
+  const noManagers = s.managers.length === 0;
+  $("mgr-table").hidden = noManagers;
+  $("mgr-cards").hidden = noManagers;
+  $("mgr-legend").hidden = noManagers;
+  $("mgr-empty").hidden = !noManagers;
+  $("held-callout").hidden = s.held_back === 0;
+  $("held-text").textContent = `${s.held_back === 1 ? "1 row was" : fmt(s.held_back) + " rows were"} held back because the data `
+    + "was unclear (missing dates, duplicates that disagree). Fix them in your hiring system, then run the next export.";
+
+  // Unassigned
+  const unRows = $("un-rows");
+  unRows.textContent = "";
+  for (const row of unassigned.rows) {
+    unRows.append(el("tr", {},
+      el("th", { scope: "row", text: row.name || "—" }),
+      el("td", { class: "soft", text: row.job || "—" }),
+      el("td", { class: "quiet", text: row.status }),
+      el("td", { class: "soft", text: row.reason }),
+      el("td", { class: "num", text: days(row.days) })));
+  }
+  $("un-table").hidden = unassigned.rows.length === 0;
+  $("un-empty").hidden = unassigned.rows.length > 0;
+  const unLink = $("dl-unassigned");
+  unLink.hidden = !unassigned.file;
+  if (unassigned.file) unLink.href = fileUrl(result.files[unassigned.file], XLSX);
+
+  // Data review
+  ui.filter = null;
+  renderReview();
 }
-$("drop").addEventListener("drop", (event) => { event.preventDefault(); pickFile(event.dataTransfer.files[0]); });
-window.addEventListener("dragover", (event) => event.preventDefault());
-window.addEventListener("drop", (event) => event.preventDefault());
-$("run").addEventListener("click", run);
-$("closed").addEventListener("input", saveSettings);
-$("reset").addEventListener("click", () => {
-  try { localStorage.removeItem(STORE); } catch (error) { /* nothing saved */ }
-  fillSettings();
+
+function reviewRows() {
+  const all = ui.result.summary.review;
+  return ui.filter ? all.filter((row) => row.problem === ui.filter) : all;
+}
+
+function renderReview(focusValue) {
+  const all = ui.result.summary.review;
+  const counts = new Map();
+  for (const row of all) counts.set(row.problem, (counts.get(row.problem) || 0) + 1);
+  const chips = $("chips");
+  chips.textContent = "";
+  const chip = (label, value, n) => {
+    const button = el("button", { class: "chip", type: "button", "aria-pressed": String(ui.filter === value) },
+      `${label} `, el("span", { class: "mono", text: fmt(n) }));
+    button.addEventListener("click", () => { ui.filter = value; renderReview(value); });
+    chips.append(button);
+    if (focusValue !== undefined && focusValue === value) button.focus();
+  };
+  if (all.length) {
+    chip("All", null, all.length);
+    for (const [problem, n] of [...counts].sort((a, b) => b[1] - a[1])) chip(problem, problem, n);
+  }
+  const body = $("rev-rows");
+  body.textContent = "";
+  for (const row of reviewRows()) {
+    const problem = el("td", {}, el("span", { class: "badge " + (row.held ? "badge--warn" : "badge--note"), text: row.problem }));
+    if (row.held) problem.append(el("span", { class: "left-out", text: "Left out" }));
+    body.append(el("tr", {},
+      el("td", { class: "mono quiet", text: row.row }),
+      el("th", { scope: "row", text: row.name || "—" }),
+      problem,
+      el("td", { class: "soft", text: row.fix })));
+  }
+  $("chips").hidden = all.length === 0;
+  $("rev-table").hidden = all.length === 0;
+  $("rev-empty").hidden = all.length > 0;
+  $("copy-review").hidden = all.length === 0;
+  $("copy-status").textContent = "";
+}
+
+async function copyReview() {
+  const lines = [["Row", "Candidate", "Problem", "Left out", "How to fix"].join("\t")];
+  for (const row of reviewRows()) lines.push([row.row, row.name || "", row.problem, row.held ? "Yes" : "No", row.fix].join("\t"));
+  const text = lines.join("\n");
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch (error) {
+    const area = el("textarea", { style: "position:fixed;opacity:0" });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    try { copied = document.execCommand("copy"); } catch (ignored) { copied = false; }
+    area.remove();
+  }
+  $("copy-status").textContent = copied ? `Copied ${plural(lines.length - 1, "row", "rows")}.` : "Couldn't copy. Use the Data Review sheet in the full tracker.";
+}
+
+// --- tabs and the side sheet ----------------------------------------------------
+
+function selectTab(tab, focus = true) {
+  for (const other of document.querySelectorAll("[role=tab]")) {
+    const on = other === tab;
+    other.setAttribute("aria-selected", String(on));
+    other.tabIndex = on ? 0 : -1;
+    $(other.getAttribute("aria-controls")).hidden = !on;
+  }
+  if (focus) tab.focus();
+}
+
+function openHow(opener) {
+  ui.lastFocus = opener || document.activeElement;
+  for (const node of document.querySelectorAll("[data-sheet]")) node.hidden = false;
+  document.querySelector(".sheet .icon-btn").focus();
+}
+
+function closeHow() {
+  for (const node of document.querySelectorAll("[data-sheet]")) node.hidden = true;
+  if (ui.lastFocus) ui.lastFocus.focus();
+}
+
+const sheetOpen = () => !document.querySelector(".sheet").hidden;
+
+// --- wiring ---------------------------------------------------------------------
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("[role=tab],[data-action]");
+  if (!target) return;
+  if (target.getAttribute("role") === "tab") return selectTab(target);
+  const action = target.dataset.action;
+  event.preventDefault();
+  if (action === "open-how") openHow(target);
+  else if (action === "close-how") closeHow();
+  else if (action === "goto-review") selectTab($("t-rev"));
+  else if (action === "replace") replaceFile();
+  else if (action === "copy-review") copyReview();
+  else if (action === "reset-rules") {
+    try { localStorage.removeItem(STORE); } catch (error) { /* nothing saved */ }
+    if (ui.defaults) fillRules();
+    refreshSidebar();
+  } else if (action === "edit-setup") {
+    const open = $("setup-full").classList.toggle("is-editing");
+    target.setAttribute("aria-expanded", String(open));
+    target.textContent = open ? "Done" : "Edit";
+  }
 });
-$("get-tracker").addEventListener("click", () => download("tracker.xlsx", state.result.files["tracker.xlsx"], XLSX));
-$("get-zip").addEventListener("click", () => download(state.result.zip_name, state.result.zip, "application/zip"));
 
-// The page must never sit on "Getting ready…" without saying why.
-function start() {
-  if (typeof BUNDLE === "undefined") {
-    setStatus("This isn't the finished page.", "stopped");
-    showError("This is web/page.html, the template the tool is built from, so it can't run on its own.\n\n"
-      + "Open dist/stuck-report.html instead. (Developers: python web/build.py makes it.)");
+document.addEventListener("keydown", (event) => {
+  if (sheetOpen()) {
+    if (event.key === "Escape") return closeHow();
+    if (event.key === "Tab") {  // keep focus inside the sheet while it's open
+      const focusable = [...document.querySelectorAll(".sheet button, .sheet a[href]")];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
     return;
   }
-  const failedEarly = (detail) => { if (!state.defaults) bootFailed(detail); };
+  const tab = event.target.closest && event.target.closest("[role=tab]");
+  if (tab && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
+    const tabs = [...document.querySelectorAll("[role=tab]")];
+    const index = tabs.indexOf(tab) + (event.key === "ArrowRight" ? 1 : -1);
+    selectTab(tabs[(index + tabs.length) % tabs.length]);
+  }
+});
+
+const dropzone = $("dropzone");
+for (const name of ["dragenter", "dragover"]) dropzone.addEventListener(name, (event) => { event.preventDefault(); dropzone.classList.add("is-dragover"); });
+for (const name of ["dragleave", "drop"]) dropzone.addEventListener(name, () => dropzone.classList.remove("is-dragover"));
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => {  // a file dropped anywhere on the page counts, and never navigates away
+  event.preventDefault();
+  if (event.dataTransfer && event.dataTransfer.files.length) pickFile(event.dataTransfer.files[0]);
+});
+$("file").addEventListener("change", () => pickFile($("file").files[0]));
+$("run").addEventListener("click", run);
+$("finished").addEventListener("input", saveSettings);
+$("until").addEventListener("input", refreshSidebar);
+
+// The page must never sit on "Getting ready" without saying why.
+function start() {
+  $("until").value = today();
+  setState("empty");
+  if (typeof BUNDLE === "undefined") {
+    ui.engineFailed = true;
+    $("engine-text").textContent = "This isn't the finished page.";
+    showError({ kind: "engine", title: "This isn't the finished page",
+      message: "This is web/page.html, the template the tool is built from, so it can't run on its own.\n\n"
+        + "Open dist/stuck-report.html instead. (Developers: python web/build.py makes it.)" });
+    return;
+  }
+  const failedEarly = (detail) => { if (!ui.defaults && !ui.engineFailed) bootFailed(detail); };
   window.addEventListener("error", (event) => failedEarly(event.message));
   window.addEventListener("unhandledrejection", (event) => failedEarly(String((event.reason && event.reason.message) || event.reason)));
-  state.slowTimer = setTimeout(() => {
-    if (!state.defaults && state.send) {
-      setStatus("Still getting ready… This is taking longer than usual.");
-      showError("The page is still downloading its Python engine. Check the internet connection. "
-        + "If it never finishes, your network may be blocking cdn.jsdelivr.net, where the engine comes from.");
+  ui.slowTimer = setTimeout(() => {
+    if (!ui.defaults && ui.send) {
+      $("engine-text").textContent = "Still getting ready. This is taking longer than usual. Check the internet connection: "
+        + "the page needs cdn.jsdelivr.net, where its Python engine comes from.";
     }
   }, 60000);
   try { startInWorker(); } catch (error) { startOnPage(); }
