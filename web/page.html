@@ -525,7 +525,8 @@ function refreshSidebar() {
   run.innerHTML = working ? SPINNER(14, "currentColor") + "Working…" : "Run report";
 
   $("sum-file").textContent = ui.file ? ui.file.name : "";
-  $("sum-rules").textContent = `Up to ${$("until").value || today()} · ${customRules() ? "your rules" : "default rules"}`;
+  const until = $("until").value || today();
+  $("sum-rules").textContent = `Up to ${until === today() ? "today" : until} · ${customRules() ? "your rules" : "default rules"}`;
 }
 
 // --- the Python engine --------------------------------------------------------
@@ -779,7 +780,7 @@ function renderResults() {
     : stuck === 1 ? "1 candidate is stuck" : `${fmt(stuck)} candidates are stuck`;
   $("res-sub").textContent = [`Across ${plural(s.managers.length, "hiring manager", "hiring managers")}`,
     `${fmt(unassigned.stuck)} unassigned`, `${plural(s.held_back, "row", "rows")} held back`,
-    `counted to ${longDate(s.as_of)}`].join(" · ");
+    `counted to ${s.as_of === today() ? "today" : longDate(s.as_of)}`].join(" · ");
   $("dl-tracker").href = fileUrl(result.files["tracker.xlsx"], XLSX);
   $("dl-zip").href = fileUrl(result.zip, "application/zip");
   $("dl-zip").download = result.zip_name;
