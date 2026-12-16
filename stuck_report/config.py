@@ -1,4 +1,4 @@
-"""Read the settings: day limits, closed statuses and other names for columns."""
+"""Read the settings: day limits, finished and open statuses, day/month order and other names for columns."""
 import configparser
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +14,7 @@ DEFAULT_LIMITS = {
     "any_other_status": 7,
 }
 DEFAULT_CLOSED = frozenset({"rejected", "hired", "withdrawn", "offer accepted", "offer declined"})
+SEPARATORS = {"dash": "-", "slash": "/", "dot": "."}
 
 
 class ConfigError(Exception):
@@ -25,6 +26,8 @@ class Config:
     limits: dict[str, int]
     closed: frozenset[str]
     aliases: dict[str, list[str]]
+    open: frozenset[str] = frozenset()  # open statuses the rules don't name; any other status is held back
+    date_order: dict[str, str] | None = None  # separator -> "day" or "month", when the file can't tell
 
 
 def load_config(path) -> Config:
@@ -54,11 +57,21 @@ def load_config(path) -> Config:
             raise ConfigError(f"{path.name}: unknown column '{name}'. Use one of: {', '.join(COLUMNS)}.")
         aliases[name] = _items(value)
 
+    date_order = {}
+    for name, value in section("dates").items():
+        if name not in SEPARATORS:
+            raise ConfigError(f"{path.name}: unknown [dates] setting '{name}'. Use one of: {', '.join(SEPARATORS)}.")
+        if value.strip().lower() not in ("day", "month"):
+            raise ConfigError(f"{path.name}: [dates] '{name}' must be day or month, not '{value}'.")
+        date_order[SEPARATORS[name]] = value.strip().lower()
+
     closed = section("statuses").get("closed")
     return Config(
         limits=limits,
         closed=frozenset(map(key, _items(closed))) if closed is not None else DEFAULT_CLOSED,
         aliases=aliases,
+        open=frozenset(map(key, _items(section("statuses").get("open", "")))),
+        date_order=date_order,
     )
 
 

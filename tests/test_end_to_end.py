@@ -175,6 +175,24 @@ def test_default_settings_follow_config_ini():
     defaults = default_settings(SETTINGS.read_text(encoding="utf-8"))
     assert defaults["limits"] == DEFAULT_LIMITS
     assert defaults["closed"] == ["Rejected", "Hired", "Withdrawn", "Offer Accepted", "Offer Declined"]
+    assert defaults["open"] == []
+
+
+def test_other_open_statuses_from_the_page(tmp_path):
+    path = tmp_path / "in.csv"
+    path.write_text("Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date\n"
+                    "Ann Bee,ann@example.com,Plumber,Dana Wu,Background Check,2026-11-01\n", encoding="utf-8")
+    assert run(path).rows("Held back") == [2]
+    assert run(path, open_statuses=["Background Check"]).rows("Stuck") == [2]
+    done = run_for_page(path.read_bytes(), "in.csv", "2026-12-12", {"open": ["background check"]})
+    assert done["summary"]["counts"]["Stuck"] == 1
+
+
+@pytest.mark.parametrize("line", ["dash = sideways", "comma = day"])
+def test_bad_day_month_order_stops(line):
+    settings = SETTINGS.read_text(encoding="utf-8").replace("dash = day", line)
+    with pytest.raises(ConfigError, match="dates"):
+        page(SAMPLE, settings=settings)
 
 
 # --- awkward files ---------------------------------------------------------
@@ -186,12 +204,13 @@ def test_shuffled_and_extra_columns_change_nothing():
 def test_messy_file():
     result = run(FIXTURES / "messy.csv")
     assert result.rows("Closed") == [2]
-    assert result.rows("Stuck") == [3, 4, 5, 10, 15, 16]
-    assert result.rows("Held back") == [6, 7, 8, 9, 11, 12, 13]
-    # A clear dash date shows 10-11-2026 is day-first. Nothing shows how to read 10/11/2026, so it's held back.
-    assert {r["Row"]: r["Status date"] for r in result.everyone if r["Row"] in (5, 6)} == {5: "2026-11-10", 6: "10/11/2026"}
+    assert result.rows("Stuck") == [3, 4, 5, 6, 10, 15, 16]
+    assert result.rows("Held back") == [7, 8, 9, 11, 12, 13]
+    # A clear dash date shows 10-11-2026 is day-first. Nothing in the file shows how to read 10/11/2026,
+    # so the settings' [dates] order (slash = month) is used.
+    assert {r["Row"]: r["Status date"] for r in result.everyone if r["Row"] in (5, 6)} == {5: "2026-11-10", 6: "2026-10-11"}
     assert "nomanager@example.com" in result.emails("Unassigned")
-    assert len(result.emails("Mike Torres")) == 4
+    assert len(result.emails("Mike Torres")) == 5
 
 
 def test_formula_lands_as_text_and_any_script_works():

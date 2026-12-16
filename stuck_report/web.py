@@ -12,7 +12,7 @@ from .parser import InputError, key, parse_file
 from .rules import BUCKETS, HELD, evaluate
 from .workbook import write_manager_files, write_tracker
 
-SECTIONS = ("limits", "statuses", "columns")  # the only settings there are; anything else in config.ini is left out
+SECTIONS = ("limits", "statuses", "dates", "columns")  # the only settings there are; anything else in config.ini is left out
 DEFAULT_SETTINGS: str | None = None  # the page's build sets this; otherwise config.ini next to the package is used
 MANAGERS_FOLDER = "for-managers"
 # The page's reason bar has three parts. Rules 3 and 4 are decided by status alone, so the status says which part.
@@ -29,22 +29,23 @@ class PageResult:
 
 
 def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | None = None,
-                  closed: list[str] | None = None, settings: str | None = None, progress=None) -> PageResult:
+                  closed: list[str] | None = None, settings: str | None = None, progress=None,
+                  open_statuses: list[str] | None = None) -> PageResult:
     """progress(step, detail) is called after each of the STEPS steps, if given."""
     progress = progress or (lambda step, detail: None)
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         settings_file = temp / "Settings"  # errors read "Settings: ..." on the page
-        settings_file.write_text(_with_changes(_settings(settings), limits, closed), encoding="utf-8")
+        settings_file.write_text(_with_changes(_settings(settings), limits, closed, open_statuses), encoding="utf-8")
         config = load_config(settings_file)
 
         source = Path(filename.replace("\\", "/")).name or "export.csv"
         csv_file = temp / "input" / source
         csv_file.parent.mkdir()
         csv_file.write_bytes(csv_bytes)
-        parsed = parse_file(csv_file, config.aliases)
+        parsed = parse_file(csv_file, config.aliases, config.date_order)
         progress(1, {"rows": parsed.rows_read})
-        report = evaluate(parsed, config.limits, config.closed, as_of)
+        report = evaluate(parsed, config.limits, config.closed, as_of, config.open)
         progress(2, {})
 
         out = temp / "out"
@@ -94,7 +95,8 @@ def run_for_page(csv_bytes: bytes, filename: str, as_of: str, choices: dict, pro
     """What the page receives. Problems with the file or settings come back as a plain message to show."""
     try:
         result = build_outputs(csv_bytes, filename, date.fromisoformat(as_of),
-                               choices.get("limits") or None, choices.get("closed"), progress=progress)
+                               choices.get("limits") or None, choices.get("closed"), progress=progress,
+                               open_statuses=choices.get("open"))
     except InputError as error:
         columns = [[title, found] for title, found in error.columns] if error.columns else None
         return {"ok": False, "kind": "file", "message": str(error), "columns": columns}
@@ -105,14 +107,16 @@ def run_for_page(csv_bytes: bytes, filename: str, as_of: str, choices: dict, pro
 
 
 def default_settings(settings: str | None = None) -> dict:
-    """The day limits and closed statuses to show in the page's settings form."""
+    """The day limits, finished statuses and other open statuses to show in the page's settings form."""
     ini = _parse(_settings(settings))
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "Settings"
         path.write_text(_settings(settings), encoding="utf-8")
         limits = load_config(path).limits
     closed = ini.get("statuses", "closed", fallback="Rejected, Hired, Withdrawn, Offer Accepted, Offer Declined")
-    return {"limits": limits, "closed": [s.strip() for s in closed.split(",") if s.strip()]}
+    open_statuses = ini.get("statuses", "open", fallback="")
+    return {"limits": limits, "closed": [s.strip() for s in closed.split(",") if s.strip()],
+            "open": [s.strip() for s in open_statuses.split(",") if s.strip()]}
 
 
 def settings_from_ini(text: str) -> str:
@@ -135,7 +139,7 @@ def _settings(settings: str | None) -> str:
     return settings_from_ini(path.read_text(encoding="utf-8-sig")) if path.is_file() else ""
 
 
-def _with_changes(text: str, limits: dict | None, closed: list[str] | None) -> str:
+def _with_changes(text: str, limits: dict | None, closed: list[str] | None, open_statuses: list[str] | None = None) -> str:
     ini = _parse(text)
     for name, value in (limits or {}).items():
         if not ini.has_section("limits"):
@@ -148,6 +152,10 @@ def _with_changes(text: str, limits: dict | None, closed: list[str] | None) -> s
         if not ini.has_section("statuses"):
             ini.add_section("statuses")
         ini["statuses"]["closed"] = ", ".join(s.strip() for s in closed if s.strip())
+    if open_statuses is not None:
+        if not ini.has_section("statuses"):
+            ini.add_section("statuses")
+        ini["statuses"]["open"] = ", ".join(s.strip() for s in open_statuses if s.strip())
     out = io.StringIO()
     ini.write(out)
     return out.getvalue()

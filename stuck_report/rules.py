@@ -30,6 +30,9 @@ GENERAL_NEXT_STEP = {
     "send assessment": "Send the assessment, or remind them to finish it",
     "interview scheduled": "Confirm the interview happened and record the outcome",
 }
+UNKNOWN_FIX = ("If it means finished, add it to Finished statuses. If it's an open stage, add it to "
+               "Other open statuses. Otherwise fix the spelling")
+LONGEST_WAIT = 365  # a longer wait is more likely a mistyped year than a real one, so it's checked first
 DATE_FIXES = {
     "No status date": "Add the date the status last changed",
     "Unreadable date": "Rewrite the date, for example 17-Nov-2026",
@@ -69,9 +72,9 @@ class Report:
         return sum(r.bucket == bucket for r in self.results)
 
 
-def evaluate(parsed: ParseResult, limits, closed, as_of: date) -> Report:
+def evaluate(parsed: ParseResult, limits, closed, as_of: date, open_statuses=frozenset()) -> Report:
     issues = list(parsed.issues)
-    results = [_judge(app, limits, closed, as_of, issues) for app in parsed.applications]
+    results = [_judge(app, limits, closed, open_statuses, as_of, issues) for app in parsed.applications]
     _link_applications(results)
     issues.sort(key=lambda i: i.row)
     report = Report(as_of, parsed.rows_read, parsed.merged, results, issues, parsed.ignored_columns, parsed.notes)
@@ -82,7 +85,7 @@ def evaluate(parsed: ParseResult, limits, closed, as_of: date) -> Report:
     return report
 
 
-def _judge(app, limits, closed, as_of, issues) -> Result:
+def _judge(app, limits, closed, open_statuses, as_of, issues) -> Result:
     if app.held:
         return Result(app, HELD)
     status = key(app.status)
@@ -101,11 +104,16 @@ def _judge(app, limits, closed, as_of, issues) -> Result:
         note("No hiring manager", "", "Decide who owns this candidate")
     if status == "assessment completed" and app.score is None:
         note("Assessment completed but no score", app.raw_score, "Add the score")
-    if status not in GENERAL_NEXT_STEP and (status, True) not in SPECIFIC:
-        note("Unknown status", app.status, "Check the spelling, or leave it if it's a new stage")
+    if status not in GENERAL_NEXT_STEP and (status, True) not in SPECIFIC and status not in open_statuses:
+        note("Unknown status", app.status, UNKNOWN_FIX, True)
+        return Result(app, HELD)
 
     in_future = app.status_date is not None and app.status_date > as_of
     days = (as_of - app.status_date).days if app.status_date and not in_future else None
+    if days is not None and days > LONGEST_WAIT:
+        note("Waiting over a year", app.raw_date, "Check the date. If it's right, update or close this candidate "
+             "in your hiring system", True)
+        return Result(app, HELD)
     stuck = limit == 0 or (days is not None and days > limit)
     held = days is None and not stuck
 

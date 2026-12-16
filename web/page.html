@@ -253,6 +253,8 @@ h1[tabindex="-1"]:focus{outline:none}
         <div class="rules" id="rules" role="group" aria-labelledby="rules-label"></div>
         <label class="hint" for="finished" style="margin-top:4px">Finished statuses (never stuck)</label>
         <input class="input" id="finished" autocomplete="off">
+        <label class="hint" for="open-statuses" style="margin-top:4px">Other open statuses (use the "any other" days)</label>
+        <input class="input" id="open-statuses" autocomplete="off" placeholder="For example: Phone Screen">
       </div>
 
       <div>
@@ -381,8 +383,8 @@ h1[tabindex="-1"]:focus{outline:none}
       <button class="icon-btn" type="button" aria-label="Close" data-action="close-how"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div><h3>Your file stays here</h3><p>The page reads it inside your browser. Nothing is uploaded or emailed. It only needs the internet once, to load its free Python engine when it opens.</p></div>
-    <div><h3>What "stuck" means</h3><p>Still New or Send Assessment though they already have a score; finished the assessment but nobody called; invited to interview but never booked; offer sent with no answer; or no movement in any other open status. Each one waits the number of days set in step 3 first.</p></div>
-    <div><h3>Held back rows</h3><p>Rows with a data problem the page will not guess about: no date, a date that could be read two ways, two rows for the same person and job that disagree, a missing status. They are on the Data Review sheet with how to fix each one.</p></div>
+    <div><h3>What "stuck" means</h3><p>Still New or Send Assessment though they already have a score; finished the assessment but nobody called; invited to interview but never booked; offer sent with no answer; or no movement in any other open status, including those you list under Other open statuses. Each one waits the number of days set in step 3 first.</p></div>
+    <div><h3>Held back rows</h3><p>Rows with a data problem the page will not guess about: no date, a date that could be read two ways, two rows for the same person and job that disagree, a missing status, a status the page doesn't know, a wait of more than a year. They are on the Data Review sheet with how to fix each one.</p></div>
     <div><h3>Unassigned</h3><p>Stuck candidates with no hiring manager, plus the rows to check. It is for you.</p></div>
     <div><h3>Same answer every time</h3><p>The same file and date always give the same result. No AI is used.</p></div>
   </div>
@@ -577,6 +579,9 @@ function startInWorker() {
   worker.onerror = (event) => {
     event.preventDefault();
     if (!started) { worker.terminate(); startOnPage(); }
+    else if (ui.state === "running") {
+      handle({ type: "failed", stage: "run", detail: event.message || "The Python engine stopped." });
+    }
   };
   ui.send = (message, transfer) => worker.postMessage(message, transfer || []);
   ui.send({ type: "boot", bundle: BUNDLE });
@@ -609,6 +614,7 @@ function fillRules() {
     box.append(el("div", { class: "rule" }, el("label", { for: "r-" + name, text: RULE_LABELS[name] || name }), input));
   }
   $("finished").value = typeof mine.closed === "string" ? mine.closed : ui.defaults.closed.join(", ");
+  $("open-statuses").value = typeof mine.open === "string" ? mine.open : ui.defaults.open.join(", ");
 }
 
 function limits() {
@@ -617,19 +623,22 @@ function limits() {
   return values;
 }
 
+const listed = (id) => $(id).value.split(",").map((s) => s.trim()).filter(Boolean);
+
 function choices() {
-  return { limits: limits(), closed: $("finished").value.split(",").map((s) => s.trim()).filter(Boolean) };
+  return { limits: limits(), closed: listed("finished"), open: listed("open-statuses") };
 }
 
 function customRules() {
   if (!ui.defaults) return false;
   const now = limits();
   return Object.entries(ui.defaults.limits).some(([name, value]) => name in now && String(value) !== now[name])
-    || $("finished").value.trim() !== ui.defaults.closed.join(", ");
+    || $("finished").value.trim() !== ui.defaults.closed.join(", ")
+    || $("open-statuses").value.trim() !== ui.defaults.open.join(", ");
 }
 
 function saveSettings() {
-  try { localStorage.setItem(STORE, JSON.stringify({ limits: limits(), closed: $("finished").value })); } catch (error) { /* private mode */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ limits: limits(), closed: $("finished").value, open: $("open-statuses").value })); } catch (error) { /* private mode */ }
   refreshSidebar();
 }
 
@@ -668,7 +677,13 @@ async function run() {
   ui.progress = 0;
   setState("running");
   renderProgress();
-  const data = new Uint8Array(await ui.file.arrayBuffer());
+  let data;
+  try {
+    data = new Uint8Array(await ui.file.arrayBuffer());
+  } catch (error) {  // the browser refuses a file that was saved again or moved after it was chosen
+    return showError({ kind: "file", title: "Choose the file again",
+      message: "The file changed or moved after you chose it, so the page can't read it any more. Choose it again." });
+  }
   const asOf = $("until").value || today();
   $("until").value = asOf;
   ui.send({ type: "run", data, filename: ui.file.name, asOf, choices: choices() }, [data.buffer]);
@@ -802,7 +817,7 @@ function renderResults() {
   $("mgr-empty").hidden = !noManagers;
   $("held-callout").hidden = s.held_back === 0;
   $("held-text").textContent = `${s.held_back === 1 ? "1 row was" : fmt(s.held_back) + " rows were"} held back because the data `
-    + "was unclear (missing dates, duplicates that disagree). Fix them in your hiring system, then run the next export.";
+    + "was unclear (missing dates, duplicates that disagree, statuses the page doesn't know). Fix them in your hiring system, then run the next export.";
 
   // Unassigned
   const unRows = $("un-rows");
@@ -962,6 +977,7 @@ window.addEventListener("drop", (event) => {  // a file dropped anywhere on the 
 $("file").addEventListener("change", () => pickFile($("file").files[0]));
 $("run").addEventListener("click", run);
 $("finished").addEventListener("input", saveSettings);
+$("open-statuses").addEventListener("input", saveSettings);
 $("until").addEventListener("input", refreshSidebar);
 
 // The page must never sit on "Getting ready" without saying why.

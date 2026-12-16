@@ -19,10 +19,10 @@ def row(status="Offer Sent", days=8, score="", name="Ann Bee", email="ann@exampl
 
 @pytest.fixture
 def check(tmp_path):
-    def run(*lines, as_of=AS_OF, **limits):
+    def run(*lines, as_of=AS_OF, open_statuses=frozenset({"phone screen"}), **limits):
         path = tmp_path / "in.csv"
         path.write_text("\n".join([HEADER, *lines]), encoding="utf-8")
-        return evaluate(parse_file(path), {**DEFAULT_LIMITS, **limits}, DEFAULT_CLOSED, as_of)
+        return evaluate(parse_file(path), {**DEFAULT_LIMITS, **limits}, DEFAULT_CLOSED, as_of, open_statuses)
     return run
 
 
@@ -38,7 +38,7 @@ WEEK_RULES = [
     ("Interview Scheduled", "72", 'No movement in "Interview Scheduled"', "any_other_status"),
     ("Send Assessment", "", 'No movement in "Send Assessment"', "any_other_status"),
     ("New candidate", "", 'No movement in "New candidate"', "any_other_status"),
-    ("Background Check", "", 'No movement in "Background Check"', "any_other_status"),
+    ("Phone Screen", "", 'No movement in "Phone Screen"', "any_other_status"),  # listed as open in check()
 ]
 
 
@@ -116,8 +116,25 @@ def test_completed_without_a_score_is_noted(check):
     assert problems(report) == [(2, "Assessment completed but no score", False)]
 
 
-def test_unknown_status_is_noted(check):
-    assert problems(check(row("Background Check"))) == [(2, "Unknown status", False)]
+def test_unknown_status_is_held_back(check):
+    report = check(row("Background Check", 30))
+    assert report.results[0].bucket == HELD
+    assert problems(report) == [(2, "Unknown status", True)]
+    assert "Other open statuses" in report.issues[0].fix
+
+
+def test_other_open_status_uses_the_any_other_limit(check):
+    report = check(row("Background Check", 8), open_statuses=frozenset({"background check"}))
+    assert (report.results[0].bucket, report.results[0].reason) == (STUCK, 'No movement in "Background Check"')
+    assert problems(report) == []
+
+
+@pytest.mark.parametrize("status, score", [("Offer Sent", ""), ("New candidate", "72")])
+def test_a_wait_of_over_a_year_is_held_back(check, status, score):
+    assert check(row(status, 365, score)).results[0].bucket == STUCK
+    report = check(row(status, 366, score))
+    assert report.results[0].bucket == HELD
+    assert problems(report) == [(2, "Waiting over a year", True)]
 
 
 def test_other_reading_of_a_date_is_noted_only_when_it_changes_the_answer(check):
