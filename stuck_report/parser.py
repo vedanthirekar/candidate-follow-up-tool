@@ -6,6 +6,7 @@ never guessed, and every row read is either kept or counted as merged.
 import csv
 import io
 import re
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -88,7 +89,7 @@ def issue(app: Application, problem: str, value: str, fix: str, held: bool) -> I
     return Issue(app.row, app.name or app.email, app.job, app.manager, problem, value, fix, held)
 
 
-def parse_file(path, aliases: dict[str, list[str]] | None = None) -> ParseResult:
+def parse_file(path, aliases: dict[str, list[str]] | None = None, date_order: dict[str, str] | None = None) -> ParseResult:
     records = _records(_read_text(Path(path)))
     if not records:
         raise InputError("The file is empty.")
@@ -99,7 +100,7 @@ def parse_file(path, aliases: dict[str, list[str]] | None = None) -> ParseResult
 
     issues: list[Issue] = []
     apps = [_application(number, cells, columns, len(header), issues) for number, cells in rows]
-    _resolve_dates(apps)
+    _resolve_dates(apps, date_order or {})
     for field in ("manager", "job", "status"):
         _unify_spelling(apps, field)
     _identify_people(apps)
@@ -116,7 +117,7 @@ def _read_text(path: Path) -> str:
         raise InputError(f"Can't find the file: {path}") from None
     except OSError as error:
         raise InputError(f"Can't open {path}: {error.strerror}") from None
-    if data.startswith(b"PK\x03\x04"):
+    if data.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):  # .xlsx, and the older .xls
         raise InputError("This is an Excel file. Open it and save it as CSV first.")
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         encodings = ["utf-16"]
@@ -124,9 +125,12 @@ def _read_text(path: Path) -> str:
         encodings = ["utf-8-sig", "cp1252", "latin-1"]
     for encoding in encodings:
         try:
-            return data.decode(encoding)
+            text = data.decode(encoding)
         except UnicodeDecodeError:
             continue
+        if "\x00" not in text:  # NULs mean UTF-16 without its marker, or not text at all
+            return text
+        break
     raise InputError("The file's text can't be read. Save it again as CSV UTF-8.")
 
 
@@ -187,6 +191,8 @@ def _application(number, cells, columns, width, issues) -> Application:
     def value(field):
         index = columns.get(field)
         text = cells[index] if index is not None and index < len(cells) else ""
+        if not text.isascii():  # zero-width spaces and the like would make "Dana Wu" two managers
+            text = "".join(c for c in text if unicodedata.category(c) != "Cf")
         text = re.sub(r"\s+", " ", text)
         return "" if text.casefold() in BLANKS else text
 
@@ -258,8 +264,11 @@ def _readings(text: str) -> tuple[str, date | None, date | None]:
     return "", None, None
 
 
-def _resolve_dates(apps) -> None:
-    """Learn from the clear dates whether each separator means day-first or month-first."""
+def _resolve_dates(apps, date_order: dict[str, str]) -> None:
+    """Learn from the clear dates whether each separator means day-first or month-first.
+
+    date_order ("-" -> "day" or "month") is used only for a separator with no clear date in the file.
+    """
     readings = {text: _readings(text) for text in {a.raw_date for a in apps if a.raw_date}}
     evidence = defaultdict(set)
     for separator, day_first, month_first in readings.values():
@@ -276,9 +285,9 @@ def _resolve_dates(apps) -> None:
         if not day_first or not month_first or day_first == month_first:
             app.status_date = day_first or month_first
             app.date_problem = "" if app.status_date else BAD_DATE
-        elif evidence[separator] == {"day"}:
+        elif (order := evidence[separator] or {date_order.get(separator)}) == {"day"}:
             app.status_date, app.alt_date = day_first, month_first
-        elif evidence[separator] == {"month"}:
+        elif order == {"month"}:
             app.status_date, app.alt_date = month_first, day_first
         else:
             app.date_problem = UNCLEAR_DATE

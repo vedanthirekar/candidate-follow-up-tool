@@ -11,10 +11,10 @@ CLEAR_SLASH = "Yan Clear,yan@example.com,Clerk,Dana Wu,Rejected,11/18/2026,50"
 
 @pytest.fixture
 def parse(tmp_path):
-    def run(*lines, aliases=None, encoding="utf-8"):
+    def run(*lines, aliases=None, encoding="utf-8", date_order=None):
         path = tmp_path / "in.csv"
         path.write_bytes("\r\n".join(lines).encode(encoding))
-        return parse_file(path, aliases)
+        return parse_file(path, aliases, date_order)
     return run
 
 
@@ -175,6 +175,25 @@ def test_no_evidence_for_the_order_is_not_guessed(parse):
     assert app.date_problem == "Day and month order unclear"
 
 
+def test_no_evidence_uses_the_configured_order(parse):
+    result = parse(HEADER, row(when="03-11-2026"), row(email="b@x.com", when="03/11/2026"),
+                   date_order={"-": "day", "/": "month"})
+    dash, slash = result.applications
+    assert (dash.status_date, dash.alt_date, dash.date_problem) == (date(2026, 11, 3), date(2026, 3, 11), "")
+    assert (slash.status_date, slash.alt_date, slash.date_problem) == (date(2026, 3, 11), date(2026, 11, 3), "")
+
+
+def test_evidence_in_the_file_beats_the_configured_order(parse):
+    result = parse(HEADER, CLEAR_DASH, row(when="10-11-2026"), date_order={"-": "month"})
+    assert result.applications[1].status_date == date(2026, 11, 10)
+
+
+def test_mixed_evidence_is_not_guessed_even_with_a_configured_order(parse):
+    result = parse(HEADER, CLEAR_DASH, row(when="11-18-2026"), row(email="b@x.com", when="10-11-2026"),
+                   date_order={"-": "day"})
+    assert result.applications[2].date_problem == "Day and month order unclear"
+
+
 def test_mixed_evidence_is_not_guessed_but_clear_dates_still_work(parse):
     result = parse(HEADER, CLEAR_DASH, row(when="11-18-2026"), row(email="b@x.com", when="10-11-2026"))
     assert [a.status_date for a in result.applications] == [date(2026, 11, 17), date(2026, 11, 18), None]
@@ -271,6 +290,23 @@ def test_blank_email_is_not_matched_when_the_name_is_shared(parse):
 def test_manager_spelling_is_unified(parse):
     result = parse(HEADER, row(manager="Dana Wu"), row(email="b@x.com", manager=" dana  WU "))
     assert [a.manager for a in result.applications] == ["Dana Wu", "Dana Wu"]
+
+
+def test_invisible_characters_are_ignored(parse):
+    result = parse(HEADER, row(manager="Dana Wu"), row(email="b@x.com", manager="Dana\u200b Wu\u200b"),
+                   row(email="c@x.com", manager="Dana Wu", name="Cy\u00adDee\ufeff"))
+    assert [a.manager for a in result.applications] == ["Dana Wu", "Dana Wu", "Dana Wu"]
+    assert result.applications[2].name == "CyDee"
+
+
+@pytest.mark.parametrize("data", [b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 64,
+                                  (HEADER + "\r\n" + row()).encode("utf-16-le")])
+def test_old_excel_and_utf16_files_get_a_clear_message(tmp_path, data):
+    path = tmp_path / "in.csv"
+    path.write_bytes(data)
+    with pytest.raises(InputError, match="CSV") as error:
+        parse_file(path)
+    assert '"' not in str(error.value)
 
 
 def test_excel_file_is_explained(tmp_path):
