@@ -8,12 +8,12 @@ Excel file for each hiring manager to send them. Nothing is uploaded or emailed.
 You need only one file, `stuck-report.html` (it's in the `dist` folder here). Save it somewhere easy to find, such
 as your desktop.
 
-1. Double-click `stuck-report.html`. It opens in your web browser (Chrome, Edge, Firefox or Safari) and gets ready
-   in a few seconds. You need to be online.
+1. Double-click `stuck-report.html`. It opens in your web browser and gets ready in a few seconds. Use Chrome or
+   Edge, which are the browsers it has been tested in. You need to be online.
 2. Drop your exported CSV file onto the page, or click to choose it.
-3. Click **Find stuck candidates**.
-4. Download each manager's file and attach it to your email to them. **Download tracker.xlsx** is your own
-   overview, and **Download everything** gets all the files at once.
+3. Click **Run report**.
+4. Download each manager's file and attach it to your email to them. **Full tracker .xlsx** is your own
+   overview, and **All manager files .zip** gets all the files at once.
 
 Your file never leaves your computer: the page does all its work inside your browser. The same file and date
 always give the same answer, and no AI is used.
@@ -33,11 +33,17 @@ manager files" aren't in any manager's file until you correct them in your hirin
 | Offer unanswered | more than 7 days |
 | Any other open status that hasn't moved | more than 7 days |
 
-Change these under **Settings** on the page. Your changes are kept in that browser.
+Change these in step 3 on the page. Your changes are kept in that browser.
+
+A status the page doesn't know, such as "Archived" or "On Hold", is held back and listed on the Data Review
+sheet. If it means the candidate is finished, add it to **Finished statuses**. If it's an open stage, add it to
+**Other open statuses**, and it follows the "any other open status" limit.
 
 ### Good to know
 
-- "Status Date" is read as the day the status last changed.
+- "Status Date" is read as the day the status last changed. A wait of more than a year is held back, because it's
+  more likely a mistyped year.
+- If you save the CSV again after choosing it, choose it again before you click **Run report**.
 - Misspelled manager names count as different people. Check the manager list on the Summary sheet.
 - Waiting days are counted up to today. For an older export, change "Count waiting days up to".
 

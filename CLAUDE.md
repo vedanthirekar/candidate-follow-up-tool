@@ -27,9 +27,9 @@ python web/build.py    # rebuild dist/stuck-report.html after any change to stuc
 - The page's only network access is Pyodide from jsDelivr (pinned in `web/page.html`, enforced by its
   Content-Security-Policy). openpyxl isn't built into Pyodide, so its wheels are in `web/vendor/`, pinned by
   sha256 in `web/build.py`.
-- `config.ini` holds the defaults the page starts with. The build copies only `[limits]`, `[statuses]` and
-  `[columns]`. The office manager can change limits and finished statuses under Settings; that stays in their
-  browser.
+- `config.ini` holds the defaults the page starts with. The build copies only `[limits]`, `[statuses]`,
+  `[dates]` and `[columns]`. The office manager can change limits, finished statuses and other open statuses in
+  step 3 of the page; that stays in their browser.
 - `web/page.html` is a template and can't run on its own. `dist/stuck-report.html` is committed because it's what
   the client gets, and a test fails if it's out of date.
 - The page must never sit on "Getting ready…" silently: every startup failure shows a message.
@@ -54,19 +54,22 @@ Settings: stuck means *more than* that many days, and `0` means at once, even wi
 | Assessment Completed (nobody called) | 7 |
 | Interview Requested (never booked) | 7 |
 | Offer Sent (unanswered) | 7 |
-| Any other open status, including unknown ones | 7 |
+| Any other open status: New candidate, Send Assessment, Interview Scheduled, plus Other open statuses in Settings | 7 |
 
-Closed statuses (Rejected, Hired, and so on) are never stuck. The list can't be empty.
+Closed statuses (Rejected, Hired, and so on) are never stuck. The list can't be empty. Any other status is unknown
+and held back.
 
 ## Data problems
 
-- **Held back from manager files:** no date, unreadable, unclear or future date; missing status, job or identity;
-  wrong number of cells; two rows for the same person and job that disagree (hold back all of them).
+- **Held back from manager files:** no date, unreadable, unclear or future date; a wait of more than 365 days;
+  missing or unknown status, missing job or identity; wrong number of cells; two rows for the same person and job
+  that disagree (hold back all of them).
 - **No hiring manager:** rules still apply; stuck ones go to the Unassigned sheet and `unassigned.xlsx`, which is
   for the office manager.
 - **Identical duplicates** are merged. **Two different jobs** stay separate, with an "Also applied" note.
 - **Dates like 11-12-2026:** day or month first is learned from the clear dates in the same file, separately
-  for `-`, `/` and `.`. No evidence, or mixed evidence, means held back.
+  for `-`, `/` and `.`. With no evidence, the `[dates]` order in `config.ini` is used (from the sample: `-` and
+  `.` day first, `/` month first). Mixed evidence means held back.
 - Columns are found by name, never by position. Extra columns are ignored and listed on the Summary sheet.
 
 ## Code map

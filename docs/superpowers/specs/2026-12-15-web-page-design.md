@@ -38,7 +38,7 @@ keep guarding the same code the client runs.
 
 ## What the client does (target: under 2 minutes on first use)
 
-1. Double-click `stuck-report.html`. It opens in Chrome, Edge, Firefox or Safari and shows "Getting ready…"
+1. Double-click `stuck-report.html`. It opens in Chrome or Edge (the tested browsers; Firefox and Safari are untested) and shows "Getting ready…"
    for about 10–20 seconds the first time.
 2. Drag the CSV onto the page, or click **Choose file**. The "Count days up to" date defaults to today.
 3. Click **Find stuck candidates**.
