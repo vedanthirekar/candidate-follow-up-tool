@@ -183,7 +183,7 @@ def run_page(data, filename, as_of, choices):
 }
 
 const $ = (id) => document.getElementById(id);
-const state = { send: null, defaults: null, file: null, result: null, onPage: false };
+const state = { send: null, defaults: null, file: null, result: null, onPage: false, slowTimer: null };
 
 function setStatus(text, kind) {
   $("status").className = "status" + (kind ? " " + kind : "");
@@ -201,6 +201,8 @@ function refreshButton() {
 
 function handle(message) {
   if (message.type === "ready") {
+    clearTimeout(state.slowTimer);
+    showError("");
     state.defaults = message.defaults;
     fillSettings();
     setStatus(state.onPage ? "Ready. (Large files can take a minute and the page may pause while it works.)" : "Ready.", "ready");
@@ -252,6 +254,7 @@ function startInWorker() {
 }
 
 function bootFailed(detail) {
+  clearTimeout(state.slowTimer);
   state.send = null;
   setStatus("Couldn't get ready.", "stopped");
   showError("The page couldn't load its Python engine. Check the internet connection and open the page again.\n\nDetails: " + detail);
@@ -411,7 +414,28 @@ $("reset").addEventListener("click", () => {
 $("get-tracker").addEventListener("click", () => download("tracker.xlsx", state.result.files["tracker.xlsx"], XLSX));
 $("get-zip").addEventListener("click", () => download(state.result.zip_name, state.result.zip, "application/zip"));
 
-try { startInWorker(); } catch (error) { startOnPage(); }
+// The page must never sit on "Getting ready…" without saying why.
+function start() {
+  if (typeof BUNDLE === "undefined") {
+    setStatus("This isn't the finished page.", "stopped");
+    showError("This is web/page.html, the template the tool is built from, so it can't run on its own.\n\n"
+      + "Open dist/stuck-report.html instead. (Developers: python web/build.py makes it.)");
+    return;
+  }
+  const failedEarly = (detail) => { if (!state.defaults) bootFailed(detail); };
+  window.addEventListener("error", (event) => failedEarly(event.message));
+  window.addEventListener("unhandledrejection", (event) => failedEarly(String((event.reason && event.reason.message) || event.reason)));
+  state.slowTimer = setTimeout(() => {
+    if (!state.defaults && state.send) {
+      setStatus("Still getting ready… This is taking longer than usual.");
+      showError("The page is still downloading its Python engine. Check the internet connection. "
+        + "If it never finishes, your network may be blocking cdn.jsdelivr.net, where the engine comes from.");
+    }
+  }, 60000);
+  try { startInWorker(); } catch (error) { startOnPage(); }
+}
+
+start();
 </script>
 </body>
 </html>

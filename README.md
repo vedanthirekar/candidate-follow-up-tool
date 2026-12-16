@@ -52,6 +52,7 @@ python web/build.py        # rebuild dist/stuck-report.html after any change to 
 The page runs the same Python package in the browser with [Pyodide](https://pyodide.org). `web/build.py` puts the
 package, the pinned openpyxl wheels and the `[limits]`, `[statuses]` and `[columns]` sections of `config.ini` into
 one HTML file. Names and addresses in `config.ini` never go into it. A test fails if `dist/` is out of date.
+`web/page.html` is only the template and won't run if opened; always open or hand over `dist/stuck-report.html`.
 
 ### Command line, with email drafts (optional add-on)
 
