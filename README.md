@@ -1,14 +1,14 @@
-# Stuck-candidate report
+# Candidate follow-up report
 
-Give it your candidate export. It finds everyone who is stuck and says why. You get a tracker for yourself and one
+Give it your candidate export. It finds every candidate who needs follow-up and says why. You get a tracker for yourself and one
 Excel file for each hiring manager to send them. Nothing is uploaded or emailed.
 
 ## For the office manager
 
-You need only one file, `stuck-report.html` (it's in the `dist` folder here). Save it somewhere easy to find, such
+You need only one file, `follow-up-report.html` (it's in the `dist` folder here). Save it somewhere easy to find, such
 as your desktop.
 
-1. Double-click `stuck-report.html`. It opens in your web browser and gets ready in a few seconds. Use Chrome or
+1. Double-click `follow-up-report.html`. It opens in your web browser and gets ready in a few seconds. Use Chrome or
    Edge, which are the browsers it has been tested in. You need to be online.
 2. Drop your exported CSV file onto the page, or click to choose it.
 3. Click **Run report**.
@@ -22,9 +22,11 @@ always give the same answer, and no AI is used.
 wouldn't guess about, such as a missing date or two rows that disagree. Rows marked "Yes" under "Left out of
 manager files" aren't in any manager's file until you correct them in your hiring system and run the next export.
 
-### Who counts as stuck
+### Who needs follow-up
 
-| Situation | Stuck after |
+A candidate is overdue, and goes in their manager's file, when:
+
+| Situation | Overdue after |
 |---|---|
 | Still "New candidate" but already has a score | at once |
 | Still "Send Assessment" but already has a score | more than 7 days |
@@ -52,13 +54,13 @@ sheet. If it means the candidate is finished, add it to **Finished statuses**. I
 ```
 pip install -r requirements.txt
 python -m pytest -q
-python web/build.py        # rebuild dist/stuck-report.html after any change to stuck_report/, web/ or config.ini
+python web/build.py        # rebuild dist/follow-up-report.html after any change to stuck_report/, web/ or config.ini
 ```
 
 The page runs the Python package in `stuck_report/` in the browser with [Pyodide](https://pyodide.org). `web/build.py` puts the
-package, the pinned openpyxl wheels and the `[limits]`, `[statuses]` and `[columns]` sections of `config.ini` into
+package, the pinned openpyxl wheels and the `[limits]`, `[statuses]`, `[dates]` and `[columns]` sections of `config.ini` into
 one HTML file. `config.ini` holds the defaults the page starts with. A test fails if `dist/` is out of date.
-`web/page.html` is only the template and won't run if opened; always open or hand over `dist/stuck-report.html`.
+`web/page.html` is only the template and won't run if opened; always open or hand over `dist/follow-up-report.html`.
 
 Never commit a real export or the files made from one: they hold candidates' names, emails and scores.
 

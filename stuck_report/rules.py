@@ -5,7 +5,7 @@ from datetime import date
 
 from .parser import Application, Issue, ParseResult, issue, key
 
-STUCK, ON_TRACK, CLOSED, HELD = "Stuck", "On track", "Closed", "Held back"
+STUCK, ON_TRACK, CLOSED, HELD = "Overdue", "On track", "Closed", "Held back"
 BUCKETS = (STUCK, HELD, ON_TRACK, CLOSED)
 
 SCORE_NEXT_STEP = "Review the score and move them to the right stage"
@@ -128,7 +128,7 @@ def _judge(app, limits, closed, open_statuses, as_of, issues) -> Result:
         if ((as_of - app.alt_date).days > limit) != stuck:
             note("Date could be read two ways", app.raw_date,
                  f"Read as {app.status_date:%d %b %Y}. If it means {app.alt_date:%d %b %Y}, "
-                 f"they {'are not' if stuck else 'are'} stuck", False)
+                 f"they {'are not' if stuck else 'are'} overdue", False)
     if not stuck:
         return Result(app, ON_TRACK, days=days)
     return Result(app, STUCK, reason, next_step, days)

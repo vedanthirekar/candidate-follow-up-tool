@@ -1,4 +1,4 @@
-"""Build dist/stuck-report.html: the page plus everything it runs, in one file the client can double-click.
+"""Build dist/follow-up-report.html: the page plus everything it runs, in one file the client can double-click.
 
     python web/build.py
 
@@ -44,7 +44,7 @@ def build(root: Path) -> str:
 
 
 def main() -> None:
-    out = HERE.parent / "dist" / "stuck-report.html"
+    out = HERE.parent / "dist" / "follow-up-report.html"
     out.parent.mkdir(exist_ok=True)
     with out.open("w", encoding="utf-8", newline="\n") as file:
         file.write(build(HERE.parent))

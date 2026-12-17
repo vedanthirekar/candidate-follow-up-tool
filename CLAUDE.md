@@ -1,8 +1,8 @@
-# Stuck-candidate report
+# Candidate follow-up report
 
-One HTML file, `dist/stuck-report.html`, that the office manager double-clicks. They drop in their candidate CSV
-export and get a tracking workbook for themselves plus one Excel file per hiring manager, listing who is stuck and
-why. It runs the Python package in `stuck_report/` inside the browser with Pyodide, so nothing is installed,
+One HTML file, `dist/follow-up-report.html`, that the office manager double-clicks. They drop in their candidate CSV
+export and get a tracking workbook for themselves plus one Excel file per hiring manager, listing who needs follow-up
+and why. It runs the Python package in `stuck_report/` inside the browser with Pyodide, so nothing is installed,
 uploaded or emailed. A first-time user must be done in under 10 minutes, setup included.
 
 **Done means** the office manager no longer spends hours sorting candidates, working out stages and
@@ -30,7 +30,7 @@ python web/build.py    # rebuild dist/stuck-report.html after any change to stuc
 - `config.ini` holds the defaults the page starts with. The build copies only `[limits]`, `[statuses]`,
   `[dates]` and `[columns]`. The office manager can change limits, finished statuses and other open statuses in
   step 3 of the page; that stays in their browser.
-- `web/page.html` is a template and can't run on its own. `dist/stuck-report.html` is committed because it's what
+- `web/page.html` is a template and can't run on its own. `dist/follow-up-report.html` is committed because it's what
   the client gets, and a test fails if it's out of date.
 - The page must never sit on "Getting ready…" silently: every startup failure shows a message.
 - Future features (Gmail drafts, an LLM-written covering email) would attach after `build_outputs` and never
@@ -39,13 +39,16 @@ python web/build.py    # rebuild dist/stuck-report.html after any change to stuc
 ## Three promises
 
 1. **Never guess.** Unclear data goes to the Data Review sheet for the office manager to decide.
-2. **Never lose a row.** Stuck + on track + closed + held back + merged = rows read, or the run fails.
+2. **Never lose a row.** Overdue + on track + closed + held back + merged = rows read, or the run fails.
 3. **Nothing leaves the computer.** The page uploads and emails nothing; the office manager sends the files.
 
-## What counts as stuck
+## Who needs follow-up
+
+The page and the files say "needs follow-up" and "overdue", never "stuck". The code still calls it
+`STUCK` and `stuck_report`; nobody sees those.
 
 Each application matches exactly one rule, the first that fits. Limits are in `config.ini` and the page's
-Settings: stuck means *more than* that many days, and `0` means at once, even with no date.
+Settings: overdue means *more than* that many days, and `0` means at once, even with no date.
 
 | Situation | Default limit |
 |---|---|
@@ -56,7 +59,7 @@ Settings: stuck means *more than* that many days, and `0` means at once, even wi
 | Offer Sent (unanswered) | 7 |
 | Any other open status: New candidate, Send Assessment, Interview Scheduled, plus Other open statuses in Settings | 7 |
 
-Closed statuses (Rejected, Hired, and so on) are never stuck. The list can't be empty. Any other status is unknown
+Closed statuses (Rejected, Hired, and so on) are never overdue. The list can't be empty. Any other status is unknown
 and held back.
 
 ## Data problems
@@ -64,7 +67,7 @@ and held back.
 - **Held back from manager files:** no date, unreadable, unclear or future date; a wait of more than 365 days;
   missing or unknown status, missing job or identity; wrong number of cells; two rows for the same person and job
   that disagree (hold back all of them).
-- **No hiring manager:** rules still apply; stuck ones go to the Unassigned sheet and `unassigned.xlsx`, which is
+- **No hiring manager:** rules still apply; overdue ones go to the Unassigned sheet and `unassigned.xlsx`, which is
   for the office manager.
 - **Identical duplicates** are merged. **Two different jobs** stay separate, with an "Also applied" note.
 - **Dates like 11-12-2026:** day or month first is learned from the clear dates in the same file, separately
@@ -81,7 +84,7 @@ and held back.
 | `stuck_report/workbook.py` | Excel files: the tracker and one file per manager |
 | `stuck_report/config.py` | Reads the settings |
 | `stuck_report/web.py` | What the page calls: bytes in, Excel files, zip and summary out |
-| `web/page.html`, `web/build.py` | The page template, and the build that makes `dist/stuck-report.html` |
+| `web/page.html`, `web/build.py` | The page template, and the build that makes `dist/follow-up-report.html` |
 
 ## Testing
 
@@ -89,7 +92,7 @@ and held back.
 - Everything else is covered by `tests/test_end_to_end.py`, run on `tests/fixtures/` with
   `tests/fixtures/config.ini`, through the same entry point the page uses.
 - The page in a real browser isn't covered by pytest: after changing `web/page.html`, open the built file from disk
-  in Chrome or Edge and run the sample (as of 2026-12-12: 32 stuck; Dana Wu 16, Mike Torres 7, Unassigned 9).
+  in Chrome or Edge and run the sample (as of 2026-12-12: 32 overdue; Dana Wu 16, Mike Torres 7, Unassigned 9).
 - Don't write tests for formatting or wording.
 
 ## Personal data

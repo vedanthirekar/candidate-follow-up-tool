@@ -58,7 +58,7 @@ def table(sheet):
 
 def test_sample_on_12_december():
     result = run(SAMPLE)
-    assert Counter(r["Result"] for r in result.everyone) == {"Stuck": 32, "Held back": 9, "Closed": 4, "On track": 1}
+    assert Counter(r["Result"] for r in result.everyone) == {"Overdue": 32, "Held back": 9, "Closed": 4, "On track": 1}
     assert result.rows("Held back") == [3, 4, 6, 20, 24, 25, 45, 46, 48]
     assert result.rows("On track") == [9]
     assert 47 not in [r["Row"] for r in result.everyone]
@@ -71,13 +71,13 @@ def test_summary_for_the_page():
     result = run(SAMPLE)
     summary = result.result.summary
     assert (summary["rows_read"], summary["merged"], summary["as_of"], summary["file"]) == (47, 1, "2026-12-12", SAMPLE.name)
-    assert summary["counts"] == {"Stuck": 32, "Held back": 9, "Closed": 4, "On track": 1}
+    assert summary["counts"] == {"Overdue": 32, "Held back": 9, "Closed": 4, "On track": 1}
     assert summary["held_back"] == 9
-    # Named managers only, most stuck first. Unassigned has its own entry.
+    # Named managers only, most overdue first. Unassigned has its own entry.
     assert [(m["label"], m["stuck"], m["file"]) for m in summary["managers"]] == [
         ("Dana Wu", 16, "for-managers/dana-wu.xlsx"), ("Mike Torres", 7, "for-managers/mike-torres.xlsx")]
     for manager in summary["managers"]:
-        mine = [r for r in result.everyone if r["Result"] == "Stuck" and r["Hiring manager"] == manager["label"]]
+        mine = [r for r in result.everyone if r["Result"] == "Overdue" and r["Hiring manager"] == manager["label"]]
         assert manager["oldest"] == max(r["Days waiting"] for r in mine if r["Days waiting"] is not None)
         assert manager["reasons"] == {
             "no_call": sum(r["Stage"] == "Assessment Completed" for r in mine),
@@ -130,13 +130,13 @@ def test_each_manager_file_carries_only_their_people():
                                   ("unassigned", None, ["Unassigned", "Data Review"])]:
         book = result.manager_file(slug)
         assert book.sheetnames == sheets
-        expected = {r["Email"] for r in result.everyone if r["Result"] == "Stuck" and r["Hiring manager"] == manager}
+        expected = {r["Email"] for r in result.everyone if r["Result"] == "Overdue" and r["Hiring manager"] == manager}
         assert {r["Email"] for r in table(book[sheets[0]])} == expected
 
 
 def test_zip_holds_the_files():
     result = page(SAMPLE)
-    assert result.zip_name == "stuck-report-2026-12-12.zip"
+    assert result.zip_name == "follow-up-2026-12-12.zip"
     with zipfile.ZipFile(io.BytesIO(result.zip_bytes)) as archive:
         assert {n: archive.read(n) for n in archive.namelist()} == result.files
 
@@ -183,9 +183,9 @@ def test_other_open_statuses_from_the_page(tmp_path):
     path.write_text("Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date\n"
                     "Ann Bee,ann@example.com,Plumber,Dana Wu,Background Check,2026-11-01\n", encoding="utf-8")
     assert run(path).rows("Held back") == [2]
-    assert run(path, open_statuses=["Background Check"]).rows("Stuck") == [2]
+    assert run(path, open_statuses=["Background Check"]).rows("Overdue") == [2]
     done = run_for_page(path.read_bytes(), "in.csv", "2026-12-12", {"open": ["background check"]})
-    assert done["summary"]["counts"]["Stuck"] == 1
+    assert done["summary"]["counts"]["Overdue"] == 1
 
 
 @pytest.mark.parametrize("line", ["dash = sideways", "comma = day"])
@@ -204,7 +204,7 @@ def test_shuffled_and_extra_columns_change_nothing():
 def test_messy_file():
     result = run(FIXTURES / "messy.csv")
     assert result.rows("Closed") == [2]
-    assert result.rows("Stuck") == [3, 4, 5, 6, 10, 15, 16]
+    assert result.rows("Overdue") == [3, 4, 5, 6, 10, 15, 16]
     assert result.rows("Held back") == [7, 8, 9, 11, 12, 13]
     # A clear dash date shows 10-11-2026 is day-first. Nothing in the file shows how to read 10/11/2026,
     # so the settings' [dates] order (slash = month) is used.
@@ -222,7 +222,7 @@ def test_formula_lands_as_text_and_any_script_works():
 
 def test_repeated_people():
     result = run(FIXTURES / "repeats.csv")
-    assert result.rows("Stuck") == [2, 4, 5]
+    assert result.rows("Overdue") == [2, 4, 5]
     assert result.rows("Held back") == [6, 7]
     also = {r["Row"]: r["Also applied"] for r in result.everyone}
     assert "Office Assistant" in also[4] and "Plumber" in also[5]
@@ -239,7 +239,7 @@ def test_unusable_files_stop_clearly(name, message):
 
 def test_the_page_gets_files_and_a_summary():
     done = run_for_page(SAMPLE.read_bytes(), SAMPLE.name, "2026-12-12", {"limits": {}, "closed": None})
-    assert done["ok"] is True and done["summary"]["counts"]["Stuck"] == 32 and done["zip_name"].endswith(".zip")
+    assert done["ok"] is True and done["summary"]["counts"]["Overdue"] == 32 and done["zip_name"].endswith(".zip")
 
 
 def test_twenty_thousand_rows(tmp_path):
@@ -258,7 +258,7 @@ def test_twenty_thousand_rows(tmp_path):
     assert time.perf_counter() - start < 60  # includes reading the results back
     assert len(result.everyone) == 20_000
     stuck = sum(len(result.emails(s)) for s in result.book.sheetnames if s.startswith("Manager") or s == "Unassigned")
-    assert stuck == len(result.rows("Stuck"))
+    assert stuck == len(result.rows("Overdue"))
 
 
 # --- the built page ---------------------------------------------------------
@@ -287,6 +287,6 @@ def test_built_page_takes_only_the_settings_sections(tmp_path):
 
 
 def test_shipped_page_is_up_to_date():
-    # The client runs dist/stuck-report.html, so it must be built from the code these tests check.
+    # The client runs dist/follow-up-report.html, so it must be built from the code these tests check.
     # If this fails, run: python web/build.py
-    assert build_page(ROOT) == (ROOT / "dist" / "stuck-report.html").read_text(encoding="utf-8")
+    assert build_page(ROOT) == (ROOT / "dist" / "follow-up-report.html").read_text(encoding="utf-8")

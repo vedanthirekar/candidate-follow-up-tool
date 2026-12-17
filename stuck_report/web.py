@@ -79,7 +79,7 @@ def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | N
         "review": [{"row": i.row, "name": i.name, "problem": i.problem, "fix": i.fix, "held": i.held}
                    for i in sorted(report.issues, key=lambda i: (not i.held, i.row))],
     }
-    return PageResult(summary, files, f"stuck-report-{as_of.isoformat()}.zip", zip_bytes)
+    return PageResult(summary, files, f"follow-up-{as_of.isoformat()}.zip", zip_bytes)
 
 
 def _manager(report, manager: str, file: str) -> dict:
@@ -148,7 +148,7 @@ def _with_changes(text: str, limits: dict | None, closed: list[str] | None, open
     if closed is not None:
         if not any(s.strip() for s in closed):
             raise ConfigError("Settings: list at least one status that means a candidate is finished, such as "
-                              "Rejected. Otherwise every rejected candidate would count as stuck.")
+                              "Rejected. Otherwise every rejected candidate would count as overdue.")
         if not ini.has_section("statuses"):
             ini.add_section("statuses")
         ini["statuses"]["closed"] = ", ".join(s.strip() for s in closed if s.strip())

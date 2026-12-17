@@ -18,10 +18,10 @@ STUCK_FILL = PatternFill("solid", fgColor="FCE8D5")
 HELD_FILL = PatternFill("solid", fgColor="FFF6CC")
 BOLD = Font(bold=True)
 
-PEOPLE = [("Name", 22), ("Email", 30), ("Job", 22), ("Stage", 22), ("Days waiting", 13), ("Why stuck", 44),
+PEOPLE = [("Name", 22), ("Email", 30), ("Job", 22), ("Stage", 22), ("Days waiting", 13), ("Why overdue", 44),
           ("Next step", 48), ("Score", 8), ("Also applied", 68)]
 EVERYONE = [("Row", 7), ("Name", 22), ("Email", 30), ("Job", 22), ("Hiring manager", 18), ("Stage", 22),
-            ("Status date", 13), ("Days waiting", 13), ("Result", 12), ("Why stuck", 44), ("Next step", 48),
+            ("Status date", 13), ("Days waiting", 13), ("Result", 12), ("Why overdue", 44), ("Next step", 48),
             ("Score", 8), ("Also applied", 68)]
 REVIEW = [("Row", 7), ("Candidate", 22), ("Job", 22), ("Hiring manager", 18), ("Problem", 34), ("In the file", 40),
           ("How to fix", 62), ("Left out of manager files", 24)]
@@ -93,7 +93,7 @@ def _slug(name: str, taken: set[str]) -> str:
 
 def _summary(sheet, report, source) -> None:
     lines = [
-        (["Stuck candidates"], Font(bold=True, size=14)),
+        (["Candidate follow-up"], Font(bold=True, size=14)),
         (["Counted as of", f"{report.as_of:%d %b %Y}"], None),
         (["File", source], None),
     ]
@@ -105,12 +105,12 @@ def _summary(sheet, report, source) -> None:
     lines += [([bucket, report.count(bucket)], None) for bucket in BUCKETS]
     lines.append((["Duplicates merged", report.merged], None))
 
-    section("Hiring manager", "Stuck", "Longest wait (days)")
+    section("Hiring manager", "Overdue", "Longest wait (days)")
     for manager in [*report.managers(), ""]:
         stuck = report.stuck_for(manager)
         lines.append(([manager or "Unassigned (for you)", len(stuck), stuck[0].days if stuck else None], None))
 
-    section("Why stuck", "Candidates")
+    section("Why overdue", "Candidates")
     lines += [(line, None) for line in reason_counts(r for r in report.results if r.bucket == STUCK)]
 
     section("To review", "Rows")
