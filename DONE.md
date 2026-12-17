@@ -1,8 +1,11 @@
 ## Done Definition 
 
-Done mean the tool should be able to to take away the hours of manual, classification and thinking work of the user who figures out things like which candidates are stuck, what stage they currently are in and creates lists that could be sent to respective hiring managers.
+Done mean the tool should be able to take away the hours of manual, classification and thinking work of the user who figures out things like which candidates are stuck, what stage they currently are in and creates lists that could be sent to respective hiring managers.
 
-I should also be able to deal with various kinds of erros in data, edge cases in scenarios that could arise in the process. 
+A candidate is stuck when they have stayed in an open status, such as Assessment Completed, Interview Requested or Offer Sent, for longer than that status's day limit.
+Finished statuses such as Rejected or Hired are never stuck.
+
+It should also be able to deal with various kinds of errors in data, edge cases in scenarios that could arise in the process. 
 
 ## Questions I would ask the customer 
 

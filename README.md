@@ -4,7 +4,14 @@ Shows which candidates need follow-up and why, and makes a file for each hiring 
 
 ## What you need
 
-- The file **`follow-up-report-tool.html`**. Save it somewhere easy to find, such as your desktop.
+- The file **`follow-up-report-tool.html`**. There are two ways to get it:
+  1. Open [`dist/follow-up-report-tool.html`](dist/follow-up-report-tool.html) in this repo and click the
+     **Download raw file** button (top right of the file).
+  2. Right-click
+     [this link](https://github.com/vedanthirekar/candidate-follow-up-tool/raw/main/dist/follow-up-report-tool.html)
+     and choose **Save link as**.
+
+  Save it somewhere easy to find, such as your desktop.
 - **Chrome or Edge**, and an internet connection.
 - Your candidate export, saved as a **CSV** file.
 
@@ -34,7 +41,10 @@ Nothing to install. Your file stays on your computer and is never uploaded.
 You only need `dist/follow-up-report-tool.html`. Everything else is for developers: the code that does the work,
 its tests, a fictional sample export and the design notes. [CLAUDE.md](CLAUDE.md) explains how it fits together.
 
-- [DONE.md](DONE.md) has the final definition of done, plus the two main questions I would ask the client so the
-  product fits them better.
+- [DONE.md](DONE.md) has the definition of done and of a stuck candidate, plus the two main questions I would ask
+  the client so the product fits them better.
+- [TESTING.md](TESTING.md) shows how the tool was checked against normal and messy files.
 - [next-steps.md](next-steps.md) covers what to build next, and how much of this can be reused for other
   customers.
+- [raw-agent-session-log.jsonl](raw-agent-session-log.jsonl) is the raw, unedited Claude Code session log from the
+  build.
