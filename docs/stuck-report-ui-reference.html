@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stuck candidate report · UI reference</title>
+<!--
+  UI REFERENCE ONLY. Static markup + CSS for every screen state, with sample data.
+  Use the state switcher (top right) to preview: empty, running, error, results, how-it-works.
+  Wire the real logic (Pyodide, CSV parsing, Excel export) into these elements; see stuck-report-ui-spec.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  /* Sage + forest */
+  --page:#F3F2EC; --surface:#FFFFFF; --file-bg:#FAFBF7; --tint:#EEF3EC;
+  --ink:#1E2A1E; --ink-2:#3B463A; --ink-3:#545E52; --muted:#61695F;
+  --border:#E3E5DD; --line:#ECEEE6; --input-border:#D6D9CF; --dashed:#C9CDC0; --track:#EEF0E8;
+  --accent:#3F6B3A; --accent-hover:#2C4C29; --accent-2:#86A57F; --accent-3:#C5D6BF;
+  --warn-bg:#FFFBEB; --warn-border:#FDE68A; --warn-chip:#FEF3C7; --warn-text:#78350F; --warn-icon:#B45309; --warn-num:#92400E;
+  --err-bg:#FEF2F2; --err-border:#FECACA; --err-text:#7F1D1D; --err-icon:#B91C1C;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r-sm:6px; --r:8px; --r-md:10px; --r-lg:12px; --r-xl:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--page);font-size:14px;line-height:1.4}
+a{color:var(--accent)} a:hover{color:var(--accent-hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* ---------- layout ---------- */
+.app{display:flex;flex-wrap:wrap;min-height:100vh;position:relative}
+.sidebar{flex:1 1 320px;max-width:360px;background:var(--surface);border-right:1px solid var(--border);padding:28px 24px;display:flex;flex-direction:column;gap:24px}
+.main{flex:999 1 560px;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px}
+.center{flex:1;display:flex;justify-content:center;align-items:center;padding:40px 16px}
+
+/* ---------- sidebar pieces ---------- */
+.brand{display:flex;flex-direction:column;gap:4px}
+.brand__name{font-size:16px;font-weight:700}
+.brand__sub{font-size:12px;color:var(--muted)}
+.cap{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field__head{display:flex;justify-content:space-between;align-items:baseline}
+.input{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--input-border);border-radius:var(--r);padding:10px 12px;width:100%}
+.input--mono{font-family:var(--mono)}
+.input--num{width:48px;text-align:right;font-family:var(--mono);border-radius:var(--r-sm);padding:6px 8px}
+.rules{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.rule{display:flex;align-items:center;gap:10px}
+.rule label{flex:1;color:var(--ink-2)}
+.hint{font-size:12px;color:var(--muted)}
+.link-sm{font-size:12px;text-decoration:none}
+.link-quiet{font-size:12px;text-decoration:none;color:var(--muted)}
+
+.status-banner{display:flex;gap:10px;align-items:center;background:var(--tint);border-radius:var(--r);padding:10px 12px;font-size:12px;color:var(--accent-hover)}
+.dropzone{font:inherit;color:var(--ink);border:1.5px dashed var(--dashed);border-radius:var(--r-md);padding:20px 14px;background:var(--file-bg);cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;width:100%}
+.dropzone.is-dragover{border-color:var(--accent);background:var(--tint)}
+.dropzone__title{font-size:14px;font-weight:600}
+.dropzone__sub{font-size:12px;color:var(--muted)}
+.file-card{border:1px dashed var(--dashed);border-radius:var(--r-md);padding:14px;background:var(--file-bg);display:flex;flex-direction:column;gap:2px}
+.file-card__name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-card__meta{font-size:12px;color:var(--muted)}
+.file-card__meta a{text-decoration:none;font-weight:500}
+.file-card.is-error{border:1px solid var(--err-border);background:var(--err-bg)}
+.file-card.is-error .file-card__name,.file-card.is-error .file-card__meta,.file-card.is-error a{color:var(--err-text)}
+.file-card.is-error a{font-weight:600;text-decoration:underline}
+
+/* ---------- buttons ---------- */
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:var(--r);padding:0 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;border:0}
+.btn--primary{font-size:14px;color:#fff;background:var(--accent);width:100%}
+.btn--primary:hover{background:var(--accent-hover);color:#fff}
+.btn--primary[disabled]{color:var(--muted);background:var(--track);cursor:default}
+.btn--primary.is-working{color:#fff;background:var(--accent);opacity:.75}
+.btn--dark{color:#fff;background:var(--ink)} .btn--dark:hover{color:#fff;background:#000}
+.btn--secondary{color:var(--ink);background:var(--surface);border:1px solid var(--input-border)}
+.btn--auto{width:auto;padding:0 18px}
+.spin{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* ---------- results header + tabs ---------- */
+.res-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.res-head h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.res-head p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.res-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto}
+.tab{font:inherit;font-size:13px;font-weight:500;color:var(--ink-3);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 12px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{font-weight:600;color:var(--ink);border-bottom-color:var(--ink)}
+.tab__n{font-family:var(--mono);font-weight:400;color:var(--muted)}
+.tab__n--warn{color:var(--warn-num)}
+.intro{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2);max-width:640px}
+
+/* ---------- tables ---------- */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow-x:auto}
+.table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.table th,.table td{border-bottom:1px solid var(--line);padding:13px 16px;text-align:left}
+.table tbody tr:last-child>*{border-bottom:0}
+.table thead th{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 16px}
+.table tbody th{font-weight:600}
+.table .num{text-align:right;font-family:var(--mono)}
+.table .right{text-align:right}
+.table .soft{color:var(--ink-2)}
+.table .quiet{color:var(--ink-3)}
+.table .old{color:var(--warn-icon)}
+.table a{font-weight:600;text-decoration:none}
+
+.reasonbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--track);min-width:120px}
+.reasonbar span:nth-child(1){background:var(--accent)}
+.reasonbar span:nth-child(2){background:var(--accent-2)}
+.reasonbar span:nth-child(3){background:var(--accent-3)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--ink-3)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+.callout{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-md);padding:14px 16px;font-size:13px;line-height:1.5}
+.callout--warn{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text)}
+.callout--warn a{color:var(--warn-text);font-weight:600}
+.callout svg{flex:none;margin-top:2px}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:12px;font-weight:500;color:var(--ink-2);background:var(--surface);border:1px solid var(--input-border);border-radius:999px;padding:8px 12px;min-height:32px;cursor:pointer}
+.chip[aria-pressed="true"]{font-weight:600;color:#fff;background:var(--ink);border-color:var(--ink)}
+.badge{display:inline-block;border-radius:var(--r-sm);padding:3px 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge--warn{background:var(--warn-chip);color:var(--warn-text)}
+.badge--ok{background:var(--tint);color:var(--accent-hover)}
+.badge--err{background:var(--err-bg);color:var(--err-text);font-weight:600}
+.foot-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:13px}
+.foot-links a{font-weight:600;text-decoration:none}
+
+/* manager cards (phone) */
+.mgr-cards{display:none;flex-direction:column;gap:10px}
+.mgr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.mgr-card__top,.mgr-card__bottom{display:flex;justify-content:space-between;align-items:center}
+.mgr-card__name{font-size:15px;font-weight:600}
+.mgr-card__bottom{font-size:13px;color:var(--muted)}
+.mgr-card__bottom a{font-weight:600;text-decoration:none;min-height:44px;display:flex;align-items:center}
+
+/* ---------- empty / running / error ---------- */
+.hero{max-width:560px;display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center}
+.hero h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.hero p{margin:0;font-size:15px;line-height:1.55;color:var(--ink-3)}
+.outputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:760px}
+.out-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;display:flex;flex-direction:column;gap:10px}
+.out-card__icon{width:32px;height:32px;border-radius:var(--r);background:var(--tint);display:flex;align-items:center;justify-content:center}
+.out-card__icon--warn{background:var(--warn-chip)}
+.out-card b{font-size:14px}
+.out-card span{font-size:13px;line-height:1.45;color:var(--ink-3)}
+
+.progress-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:28px;display:flex;flex-direction:column;gap:20px}
+.progress-card h1{margin:0;font-size:20px}
+.progress{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--accent);transition:width .3s}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.step{display:flex;gap:12px;align-items:center;font-size:14px}
+.step__dot{width:20px;height:20px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center}
+.step.is-done .step__dot{background:var(--accent)}
+.step.is-now{font-weight:600}
+.step.is-todo{color:var(--muted)}
+.step.is-todo .step__dot{border:1.5px solid var(--dashed);width:18px;height:18px;margin:0 1px}
+
+.error-box{width:100%;max-width:520px;display:flex;flex-direction:column;gap:18px}
+.error-box__head{display:flex;gap:14px;align-items:flex-start}
+.error-box__icon{width:36px;height:36px;border-radius:var(--r-md);background:var(--err-bg);display:flex;align-items:center;justify-content:center;flex:none}
+.error-box h1{margin:0 0 6px;font-size:20px}
+.error-box p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+
+/* ---------- how it works sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(30,42,30,.32)}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100%;background:var(--surface);box-shadow:-12px 0 32px rgba(30,42,30,.12);padding:28px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+.sheet__head{display:flex;justify-content:space-between;align-items:center}
+.sheet h2{margin:0;font-size:18px}
+.sheet h3{margin:0 0 4px;font-size:14px}
+.sheet p{margin:0;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.icon-btn{width:36px;height:36px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--ink-3);cursor:pointer}
+
+/* ---------- phone ---------- */
+.setup-summary{display:none}
+.setup-full{display:flex;flex-direction:column;gap:24px}
+@media (max-width:760px){
+  .sidebar{max-width:none;border-right:0;border-bottom:1px solid var(--border);padding:16px 20px}
+  .main{padding:16px 16px 40px}
+  .outputs{grid-template-columns:1fr}
+  [data-state="results"] .setup-full:not(.is-editing){display:none}
+  [data-state="results"] .setup-summary{display:flex}
+  .res-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .mgr-table{display:none}
+  .mgr-cards{display:flex}
+}
+.setup-summary{justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;font-size:12px;color:var(--muted)}
+.setup-summary b{display:block;font-size:13px;color:var(--ink)}
+
+/* dev-only state switcher: delete in production */
+.dev-switch{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;gap:4px;background:var(--ink);padding:4px;border-radius:10px;font-size:12px}
+.dev-switch button{font:inherit;color:#fff;background:none;border:0;padding:6px 10px;border-radius:7px;cursor:pointer}
+.dev-switch button[aria-pressed="true"]{background:var(--accent)}
+</style>
+</head>
+<body data-state="empty">
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" aria-label="Report setup">
+    <div class="brand">
+      <span class="brand__name">Stuck candidate report</span>
+      <span class="brand__sub">Local only · your file never leaves this computer</span>
+    </div>
+
+    <!-- phone + results: compact summary instead of full setup -->
+    <div class="setup-summary">
+      <span><b>candidates_export_dec15.csv</b>Up to 2026-12-15 · default rules</span>
+      <button class="btn btn--secondary btn--auto" type="button" data-action="edit-setup">Edit</button>
+    </div>
+
+    <div class="setup-full">
+      <!-- engine loading (Pyodide). Hide once ready. -->
+      <div class="status-banner" role="status" data-show="empty">
+        <svg class="spin" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>
+        Getting ready. The first time can take up to a minute.
+      </div>
+
+      <div class="field">
+        <span class="cap" id="export-label">1 · Export</span>
+        <!-- no file yet -->
+        <label class="dropzone" data-show="empty">
+          <input class="sr-only" type="file" accept=".csv,text/csv" aria-labelledby="export-label">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span class="dropzone__title">Drop your CSV here</span>
+          <span class="dropzone__sub">or click to choose the export from your hiring system</span>
+        </label>
+        <!-- file chosen -->
+        <div class="file-card" data-show="running results">
+          <span class="file-card__name">candidates_export_dec15.csv</span>
+          <span class="file-card__meta">1,284 rows · <a href="#" data-action="replace">Replace</a></span>
+        </div>
+        <!-- file rejected -->
+        <div class="file-card is-error" data-show="error">
+          <span class="file-card__name">old_export.csv</span>
+          <span class="file-card__meta">Can't use this file · <a href="#" data-action="replace">Choose another</a></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="cap" for="until">2 · Count waiting days up to</label>
+        <input class="input input--mono" id="until" type="date" value="2026-12-15">
+      </div>
+
+      <div class="field">
+        <div class="field__head">
+          <span class="cap">3 · Stuck after (days)</span>
+          <a href="#" class="link-sm" data-action="reset-rules">Reset</a>
+        </div>
+        <div class="rules">
+          <div class="rule"><label for="r-new">New, already scored</label><input class="input input--num" id="r-new" inputmode="numeric" value="0"></div>
+          <div class="rule"><label for="r-send">Send Assessment, scored</label><input class="input input--num" id="r-send" inputmode="numeric" value="0"></div>
+          <div class="rule"><label for="r-nocall">Assessment done, no call</label><input class="input input--num" id="r-nocall" inputmode="numeric" value="3"></div>
+          <div class="rule"><label for="r-book">Interview never booked</label><input class="input input--num" id="r-book" inputmode="numeric" value="5"></div>
+          <div class="rule"><label for="r-offer">Offer sent, no answer</label><input class="input input--num" id="r-offer" inputmode="numeric" value="5"></div>
+          <div class="rule"><label for="r-other">Any other open status</label><input class="input input--num" id="r-other" inputmode="numeric" value="14"></div>
+        </div>
+        <label class="hint" for="finished" style="margin-top:4px">Finished statuses (never stuck)</label>
+        <input class="input" id="finished" value="Hired, Rejected, Withdrawn">
+      </div>
+
+      <div>
+        <button class="btn btn--primary" type="button" data-show="empty error" disabled>Run report</button>
+        <button class="btn btn--primary is-working" type="button" data-show="running" disabled>
+          <svg class="spin" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>Working…
+        </button>
+        <button class="btn btn--primary" type="button" data-show="results" data-action="run">Run report</button>
+      </div>
+    </div>
+    <a href="#" class="link-quiet" data-action="open-how">How this works</a>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main" id="main">
+
+    <!-- EMPTY -->
+    <section class="center" data-show="empty" style="flex-direction:column;gap:28px">
+      <div class="hero">
+        <h1>See who is stuck, and why</h1>
+        <p>Choose your export on the left. In a few seconds you get these files, ready to send.</p>
+      </div>
+      <div class="outputs">
+        <div class="out-card"><span class="out-card__icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg></span><b>Full tracker</b><span>Every candidate, plus the Unassigned and Data Review sheets. For you.</span></div>
+        <div class="out-card"><span class="out-card__icon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M16 4a3 3 0 0 1 0 6M21 20c0-2.5-1.5-4.3-4-4.9"/></svg></span><b>One file per manager</b><span>Only their stuck candidates, with the reason for each.</span></div>
+        <div class="out-card"><span class="out-card__icon out-card__icon--warn"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warn-icon)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span><b>Rows to fix</b><span>Anything unclear is held back, with how to fix it.</span></div>
+      </div>
+    </section>
+
+    <!-- RUNNING -->
+    <section class="center" data-show="running">
+      <div class="progress-card" role="status" aria-live="polite">
+        <div><h1>Finding stuck candidates</h1><p class="hint" style="margin:4px 0 0">candidates_export_dec15.csv · 1,284 rows</p></div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-label="Progress"><span style="width:62%"></span></div>
+        <ol class="steps">
+          <li class="step is-done"><span class="step__dot"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Read 1,284 rows</li>
+          <li class="step is-done"><span class="step__dot"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Checked dates and statuses</li>
+          <li class="step is-now" aria-current="step"><span class="step__dot"><svg class="spin" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg></span>Sorting candidates by manager</li>
+          <li class="step is-todo"><span class="step__dot"></span>Building the Excel files</li>
+        </ol>
+        <p class="hint" style="margin:0">This runs in your browser. Nothing is uploaded.</p>
+      </div>
+    </section>
+
+    <!-- ERROR -->
+    <section class="center" data-show="error">
+      <div class="error-box" role="alert">
+        <div class="error-box__head">
+          <span class="error-box__icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--err-icon)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
+          <div><h1>This file is missing 2 columns</h1><p>The report needs these columns to work. Export again from your hiring system with them turned on, then choose the new file.</p></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Column</th><th scope="col" class="right">In your file</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight:500">Candidate name</th><td class="right"><span class="badge badge--ok">Found</span></td></tr>
+              <tr><th scope="row" style="font-weight:500">Status</th><td class="right"><span class="badge badge--ok">Found</span></td></tr>
+              <tr><th scope="row" style="font-weight:500">Status date</th><td class="right"><span class="badge badge--err">Missing</span></td></tr>
+              <tr><th scope="row" style="font-weight:500">Hiring manager</th><td class="right"><span class="badge badge--ok">Found</span></td></tr>
+              <tr><th scope="row" style="font-weight:500">Score</th><td class="right"><span class="badge badge--err">Missing</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn--primary btn--auto" type="button" data-action="replace">Choose another file</button>
+          <button class="btn btn--secondary btn--auto" type="button" data-action="open-how">How this works</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section data-show="results" style="display:flex;flex-direction:column;gap:20px">
+      <div class="res-head">
+        <div>
+          <h1>47 candidates are stuck</h1>
+          <p>Across 6 hiring managers · 5 unassigned · 9 rows held back · counted to Dec 15, 2026</p>
+        </div>
+        <div class="res-actions">
+          <a class="btn btn--secondary" href="#" download>Full tracker .xlsx</a>
+          <a class="btn btn--dark" href="#" download>All manager files .zip</a>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Result lists">
+        <button class="tab" role="tab" id="t-mgr" aria-controls="p-mgr" aria-selected="true">By manager <span class="tab__n">6</span></button>
+        <button class="tab" role="tab" id="t-un" aria-controls="p-un" aria-selected="false" tabindex="-1">Unassigned <span class="tab__n">5</span></button>
+        <button class="tab" role="tab" id="t-rev" aria-controls="p-rev" aria-selected="false" tabindex="-1">Data review <span class="tab__n tab__n--warn">9</span></button>
+      </div>
+
+      <!-- By manager -->
+      <div role="tabpanel" id="p-mgr" aria-labelledby="t-mgr" style="display:flex;flex-direction:column;gap:20px">
+        <div class="table-wrap mgr-table">
+          <table class="table" style="min-width:620px">
+            <thead><tr><th scope="col" style="width:28%">Manager</th><th scope="col" style="width:34%">Stuck by reason</th><th scope="col" class="right" style="width:10%">Total</th><th scope="col" class="right" style="width:12%">Oldest</th><th scope="col" style="width:16%"><span class="sr-only">Download</span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Priya Shah</th><td><div class="reasonbar" role="img" aria-label="60% no call, 25% not booked, 15% other"><span style="width:60%"></span><span style="width:25%"></span><span style="width:15%"></span></div></td><td class="num">14</td><td class="num">31d</td><td class="right"><a href="#" download>Download</a></td></tr>
+              <tr><th scope="row">Marcus Lee</th><td><div class="reasonbar" role="img" aria-label="30% no call, 55% not booked, 15% other"><span style="width:30%"></span><span style="width:55%"></span><span style="width:15%"></span></div></td><td class="num">11</td><td class="num">24d</td><td class="right"><a href="#" download>Download</a></td></tr>
+              <tr><th scope="row">Dana Ortiz</th><td><div class="reasonbar" role="img" aria-label="20% no call, 30% not booked, 50% other"><span style="width:20%"></span><span style="width:30%"></span><span style="width:50%"></span></div></td><td class="num">8</td><td class="num">19d</td><td class="right"><a href="#" download>Download</a></td></tr>
+              <tr><th scope="row">Tom Becker</th><td><div class="reasonbar" role="img" aria-label="15% no call, 15% not booked, 70% other"><span style="width:15%"></span><span style="width:15%"></span><span style="width:70%"></span></div></td><td class="num">6</td><td class="num">12d</td><td class="right"><a href="#" download>Download</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mgr-cards">
+          <div class="mgr-card"><div class="mgr-card__top"><span class="mgr-card__name">Priya Shah</span><span class="mono">14</span></div><div class="reasonbar"><span style="width:60%"></span><span style="width:25%"></span><span style="width:15%"></span></div><div class="mgr-card__bottom"><span>Oldest 31 days</span><a href="#" download>Download</a></div></div>
+          <div class="mgr-card"><div class="mgr-card__top"><span class="mgr-card__name">Marcus Lee</span><span class="mono">11</span></div><div class="reasonbar"><span style="width:30%"></span><span style="width:55%"></span><span style="width:15%"></span></div><div class="mgr-card__bottom"><span>Oldest 24 days</span><a href="#" download>Download</a></div></div>
+        </div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Assessment done, no call</span><span><i style="background:var(--accent-2)"></i>Interview never booked</span><span><i style="background:var(--accent-3)"></i>Other reasons</span></div>
+        <div class="callout callout--warn">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warn-icon)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span>9 rows were held back because the data was unclear (missing dates, duplicates that disagree). Fix them in your hiring system, then run the next export. <a href="#" data-action="goto-review">Open Data review</a></span>
+        </div>
+      </div>
+
+      <!-- Unassigned -->
+      <div role="tabpanel" id="p-un" aria-labelledby="t-un" hidden style="flex-direction:column;gap:20px">
+        <p class="intro">Stuck candidates with no hiring manager on file. These are for you to route. They are also on the Unassigned sheet of the full tracker.</p>
+        <div class="table-wrap">
+          <table class="table" style="min-width:620px">
+            <thead><tr><th scope="col" style="width:22%">Candidate</th><th scope="col" style="width:20%">Job</th><th scope="col" style="width:20%">Status</th><th scope="col" style="width:26%">Why stuck</th><th scope="col" class="right" style="width:12%">Waiting</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">C. Wright</th><td class="soft">Data Analyst</td><td class="quiet">Assessed</td><td class="soft">Nobody has called</td><td class="num">10d</td></tr>
+              <tr><th scope="row">N. Yilmaz</th><td class="soft">Ops Associate</td><td class="quiet">Interview invite</td><td class="soft">Never booked</td><td class="num">8d</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Data review -->
+      <div role="tabpanel" id="p-rev" aria-labelledby="t-rev" hidden style="flex-direction:column;gap:20px">
+        <p class="intro">These rows were left out because the page won't guess. Fix each one in your hiring system, then run the next export.</p>
+        <div class="chips" role="group" aria-label="Filter by problem">
+          <button class="chip" aria-pressed="true">All 9</button>
+          <button class="chip" aria-pressed="false">Missing date 3</button>
+          <button class="chip" aria-pressed="false">Unclear date 2</button>
+          <button class="chip" aria-pressed="false">Duplicates disagree 2</button>
+          <button class="chip" aria-pressed="false">Missing status 2</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table" style="min-width:620px">
+            <thead><tr><th scope="col" style="width:8%">Row</th><th scope="col" style="width:18%">Candidate</th><th scope="col" style="width:24%">Problem</th><th scope="col" style="width:50%">How to fix</th></tr></thead>
+            <tbody>
+              <tr><td class="mono quiet">212</td><th scope="row">R. Haddad</th><td><span class="badge badge--warn">Missing date</span></td><td class="soft">Add the date the status last changed</td></tr>
+              <tr><td class="mono quiet">388</td><th scope="row">T. Okafor</th><td><span class="badge badge--warn">Unclear date</span></td><td class="soft">04/05/2026 could be April 5 or May 4. Use a full date</td></tr>
+              <tr><td class="mono quiet">517</td><th scope="row">E. Larsen</th><td><span class="badge badge--warn">Duplicates disagree</span></td><td class="soft">Rows 517 and 902 show different statuses for the same job. Keep one</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="foot-links"><a href="#">Show all 9</a><a href="#" data-action="copy-review">Copy this list</a></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- HOW THIS WORKS (side sheet) -->
+  <div class="scrim" data-sheet hidden data-action="close-how"></div>
+  <div class="sheet" data-sheet hidden role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="sheet__head">
+      <h2 id="how-title">How this works</h2>
+      <button class="icon-btn" type="button" aria-label="Close" data-action="close-how"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div><h3>Your file stays here</h3><p>The page reads it inside your browser. Nothing is uploaded or emailed. It only needs the internet once, to load its free Python engine when it opens.</p></div>
+    <div><h3>What "stuck" means</h3><p>Still New or Send Assessment though they already have a score; finished the assessment but nobody called; invited to interview but never booked; offer sent with no answer; or no movement in any other open status. Each one waits the number of days set in step 3 first.</p></div>
+    <div><h3>Held back rows</h3><p>Rows with a data problem the page will not guess about: no date, a date that could be read two ways, two rows for the same person and job that disagree, a missing status. They are on the Data Review sheet with how to fix each one.</p></div>
+    <div><h3>Unassigned</h3><p>Stuck candidates with no hiring manager, plus the rows to check. It is for you.</p></div>
+    <div><h3>Same answer every time</h3><p>The same file and date always give the same result. No AI is used.</p></div>
+  </div>
+</div>
+
+<!-- dev-only: preview states. Remove in production. -->
+<div class="dev-switch" role="group" aria-label="Preview state">
+  <button data-state-btn="empty" aria-pressed="true">Empty</button>
+  <button data-state-btn="running" aria-pressed="false">Running</button>
+  <button data-state-btn="error" aria-pressed="false">Error</button>
+  <button data-state-btn="results" aria-pressed="false">Results</button>
+</div>
+
+<script>
+/* Minimal UI behavior for the reference. Real app: call setState() from your pipeline. */
+function setState(s){
+  document.body.dataset.state = s;
+  document.querySelectorAll('[data-show]').forEach(el => {
+    el.hidden = !el.dataset.show.split(' ').includes(s);
+  });
+  document.querySelectorAll('[data-state-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.stateBtn === s));
+}
+function selectTab(tab){
+  document.querySelectorAll('[role=tab]').forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+    const p = document.getElementById(t.getAttribute('aria-controls'));
+    p.hidden = !on; if (on) p.style.display = 'flex';
+  });
+  tab.focus();
+}
+let lastFocus = null;
+function openHow(){ lastFocus = document.activeElement; document.querySelectorAll('[data-sheet]').forEach(e => e.hidden = false); document.querySelector('.sheet .icon-btn').focus(); }
+function closeHow(){ document.querySelectorAll('[data-sheet]').forEach(e => e.hidden = true); if (lastFocus) lastFocus.focus(); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-state-btn],[role=tab],[data-action],.chip');
+  if (!t) return;
+  if (t.dataset.stateBtn) return setState(t.dataset.stateBtn);
+  if (t.getAttribute('role') === 'tab') return selectTab(t);
+  if (t.classList.contains('chip')) { t.parentElement.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === t)); return; }
+  const a = t.dataset.action;
+  if (a) e.preventDefault();
+  if (a === 'open-how') openHow();
+  if (a === 'close-how') closeHow();
+  if (a === 'goto-review') selectTab(document.getElementById('t-rev'));
+  if (a === 'edit-setup') document.querySelector('.setup-full').classList.toggle('is-editing');
+  if (a === 'replace') setState('empty');
+  if (a === 'run') setState('running');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.querySelector('.sheet').hidden) closeHow();
+  const tab = e.target.closest('[role=tab]');
+  if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    const i = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+    selectTab(tabs[(i + tabs.length) % tabs.length]);
+  }
+});
+const dz = document.querySelector('.dropzone');
+['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('is-dragover'); }));
+['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('is-dragover'); }));
+setState('empty');
+</script>
+</body>
+</html>
