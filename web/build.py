@@ -2,8 +2,8 @@
 
     python web/build.py
 
-Inlines every stuck_report module, the pinned openpyxl wheels, and only the [limits], [statuses] and [columns]
-sections of config.ini. Names and addresses from config.ini never go into the page.
+Inlines every stuck_report module, the pinned openpyxl wheels, and only the [limits], [statuses], [dates]
+and [columns] sections of config.ini. Names and addresses from config.ini never go into the page.
 """
 import base64
 import hashlib
