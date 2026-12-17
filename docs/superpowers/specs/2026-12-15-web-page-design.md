@@ -3,6 +3,9 @@
 Status: approved 2026-12-15. Builds on [the stuck-report design](2026-12-12-stuck-report-design.md), whose rules are unchanged.
 **Update 2026-12-16:** the command line and its email add-on were removed. The page is the whole product, and the
 "CLI keeps making email drafts" call below no longer applies.
+**Update 2026-12-16, later:** Gmail drafts and an LLM-written covering email were cancelled. "Room for later" and
+"Adding features later" below are kept only as a record. The page file is now `dist/follow-up-report.html`, and the
+page and files say "needs follow-up" and "overdue" instead of "stuck".
 
 ## Context
 

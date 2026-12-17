@@ -33,8 +33,9 @@ python web/build.py    # rebuild dist/stuck-report.html after any change to stuc
 - `web/page.html` is a template and can't run on its own. `dist/follow-up-report.html` is committed because it's what
   the client gets, and a test fails if it's out of date.
 - The page must never sit on "Getting ready…" silently: every startup failure shows a message.
-- Future features (Gmail drafts, an LLM-written covering email) would attach after `build_outputs` and never
-  touch the rules.
+- Gmail drafts and an LLM-written covering email were cancelled on 2026-12-16; the page is the whole product.
+  Anything added later attaches after `build_outputs` and never touches the rules. Calling an outside service
+  would need the page hosted at a web address and promise 3 rethought.
 
 ## Three promises
 
