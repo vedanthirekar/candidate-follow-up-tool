@@ -28,3 +28,13 @@ Nothing to install. Your file stays on your computer and is never uploaded.
   page, then run the report again.
 - **To change how many days count as overdue**, use step 3 on the page. Your changes are remembered.
 - **If you edit and save the CSV**, choose it again before clicking **Run report**.
+
+## The rest of this repo
+
+You only need `dist/follow-up-report-tool.html`. Everything else is for developers: the code that does the work,
+its tests, a fictional sample export and the design notes. [CLAUDE.md](CLAUDE.md) explains how it fits together.
+
+- [DONE.md](DONE.md) has the final definition of done, plus the two main questions I would ask the client so the
+  product fits them better.
+- [next-steps.md](next-steps.md) covers what to build next, and how much of this can be reused for other
+  customers.
