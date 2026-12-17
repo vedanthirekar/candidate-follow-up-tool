@@ -310,6 +310,6 @@ def test_built_page_takes_only_the_settings_sections(tmp_path):
 
 
 def test_shipped_page_is_up_to_date():
-    # The client runs dist/follow-up-report.html, so it must be built from the code these tests check.
+    # The client runs dist/follow-up-report-tool.html, so it must be built from the code these tests check.
     # If this fails, run: python web/build.py
-    assert build_page(ROOT) == (ROOT / "dist" / "follow-up-report.html").read_text(encoding="utf-8")
+    assert build_page(ROOT) == (ROOT / "dist" / "follow-up-report-tool.html").read_text(encoding="utf-8")

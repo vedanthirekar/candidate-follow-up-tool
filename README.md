@@ -4,7 +4,7 @@ Shows which candidates need follow-up and why, and makes a file for each hiring 
 
 ## What you need
 
-- The file **`follow-up-report.html`**. Save it somewhere easy to find, such as your desktop.
+- The file **`follow-up-report-tool.html`**. Save it somewhere easy to find, such as your desktop.
 - **Chrome or Edge**, and an internet connection.
 - Your candidate export, saved as a **CSV** file.
 
@@ -12,7 +12,7 @@ Nothing to install. Your file stays on your computer and is never uploaded.
 
 ## How to use it
 
-1. Double-click **`follow-up-report.html`**. It opens in your browser.
+1. Double-click **`follow-up-report-tool.html`**. It opens in your browser.
 2. Drop your CSV file onto the page, or click to choose it.
 3. Click **Run report**.
 4. Download the files:

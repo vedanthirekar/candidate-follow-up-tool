@@ -994,7 +994,7 @@ function start() {
     $("engine-text").textContent = "This isn't the finished page.";
     showError({ kind: "engine", title: "This isn't the finished page",
       message: "This is web/page.html, the template the tool is built from, so it can't run on its own.\n\n"
-        + "Open dist/follow-up-report.html instead. (Developers: python web/build.py makes it.)" });
+        + "Open dist/follow-up-report-tool.html instead. (Developers: python web/build.py makes it.)" });
     return;
   }
   const failedEarly = (detail) => { if (!ui.defaults && !ui.engineFailed) bootFailed(detail); };

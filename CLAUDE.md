@@ -1,6 +1,6 @@
 # Candidate follow-up report
 
-One HTML file, `dist/follow-up-report.html`, that the office manager double-clicks. They drop in their candidate CSV
+One HTML file, `dist/follow-up-report-tool.html`, that the office manager double-clicks. They drop in their candidate CSV
 export and get a tracking workbook for themselves plus one Excel file per hiring manager, listing who needs follow-up
 and why. It runs the Python package in `stuck_report/` inside the browser with Pyodide, so nothing is installed,
 uploaded or emailed. A first-time user must be done in under 10 minutes, setup included.
@@ -17,7 +17,7 @@ parts were removed).
 ```
 pip install -r requirements.txt
 python -m pytest -q
-python web/build.py    # rebuild dist/follow-up-report.html after any change to stuck_report/, web/ or config.ini
+python web/build.py    # rebuild dist/follow-up-report-tool.html after any change to stuck_report/, web/ or config.ini
 ```
 
 ## How the page works
@@ -30,7 +30,7 @@ python web/build.py    # rebuild dist/follow-up-report.html after any change to 
 - `config.ini` holds the defaults the page starts with. The build copies only `[limits]`, `[statuses]`,
   `[dates]` and `[columns]`. The office manager can change limits, finished statuses and other open statuses in
   step 3 of the page; that stays in their browser.
-- `web/page.html` is a template and can't run on its own. `dist/follow-up-report.html` is committed because it's what
+- `web/page.html` is a template and can't run on its own. `dist/follow-up-report-tool.html` is committed because it's what
   the client gets, and a test fails if it's out of date.
 - The page must never sit on "Getting ready…" silently: every startup failure shows a message.
 - Gmail drafts and an LLM-written covering email were cancelled on 2026-12-16; the page is the whole product.
@@ -85,7 +85,7 @@ and held back.
 | `stuck_report/workbook.py` | Excel files: the tracker and one file per manager |
 | `stuck_report/config.py` | Reads the settings |
 | `stuck_report/web.py` | What the page calls: bytes in, Excel files, zip and summary out |
-| `web/page.html`, `web/build.py` | The page template, and the build that makes `dist/follow-up-report.html` |
+| `web/page.html`, `web/build.py` | The page template, and the build that makes `dist/follow-up-report-tool.html` |
 
 ## Testing
 
