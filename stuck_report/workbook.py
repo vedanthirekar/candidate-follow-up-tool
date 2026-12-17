@@ -69,23 +69,24 @@ def write_manager_files(report, folder) -> list[ManagerFile]:
             files.append(_manager_file(report, folder, manager, manager, _slug(manager, taken), len(stuck)))
     unassigned = report.stuck_for("")
     if unassigned or report.issues:
-        files.append(_manager_file(report, folder, "", "Unassigned", "unassigned", len(unassigned)))
+        files.append(_manager_file(report, folder, "", "Unassigned", "Unassigned", len(unassigned)))
     return files
 
 
 def _manager_file(report, folder, manager, label, slug, stuck) -> ManagerFile:
-    path = folder / f"{slug}.xlsx"
+    path = folder / f"{slug}_candidates_{report.as_of:%Y-%m-%d}.xlsx"
     write_people(report, manager, path)
     return ManagerFile(manager, label, slug, path, stuck)
 
 
 def _slug(name: str, taken: set[str]) -> str:
+    """Dana Wu -> Dana-Wu. Compared without case, because Windows and zip tools treat Dana-Wu and dana-wu as one."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    base = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60] or "manager"
+    base = re.sub(r"[^A-Za-z0-9]+", "-", plain).strip("-")[:60] or "Manager"
     slug, number = base, 2
-    while slug in taken:
+    while slug.casefold() in taken:
         slug, number = f"{base}-{number}", number + 1
-    taken.add(slug)
+    taken.add(slug.casefold())
     return slug
 
 

@@ -17,7 +17,7 @@ parts were removed).
 ```
 pip install -r requirements.txt
 python -m pytest -q
-python web/build.py    # rebuild dist/stuck-report.html after any change to stuck_report/, web/ or config.ini
+python web/build.py    # rebuild dist/follow-up-report.html after any change to stuck_report/, web/ or config.ini
 ```
 
 ## How the page works
@@ -68,7 +68,7 @@ and held back.
 - **Held back from manager files:** no date, unreadable, unclear or future date; a wait of more than 365 days;
   missing or unknown status, missing job or identity; wrong number of cells; two rows for the same person and job
   that disagree (hold back all of them).
-- **No hiring manager:** rules still apply; overdue ones go to the Unassigned sheet and `unassigned.xlsx`, which is
+- **No hiring manager:** rules still apply; overdue ones go to the Unassigned sheet and the Unassigned file, which is
   for the office manager.
 - **Identical duplicates** are merged. **Two different jobs** stay separate, with an "Also applied" note.
 - **Dates like 11-12-2026:** day or month first is learned from the clear dates in the same file, separately

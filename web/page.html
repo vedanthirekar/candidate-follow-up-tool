@@ -318,7 +318,7 @@ h1[tabindex="-1"]:focus{outline:none}
           <p id="res-sub"></p>
         </div>
         <div class="res-actions">
-          <a class="btn btn--secondary" id="dl-tracker" href="#" download="tracker.xlsx">Full tracker .xlsx</a>
+          <a class="btn btn--secondary" id="dl-tracker" href="#" download>Full tracker .xlsx</a>
           <a class="btn btn--dark" id="dl-zip" href="#" download>All manager files .zip</a>
         </div>
       </div>
@@ -356,7 +356,7 @@ h1[tabindex="-1"]:focus{outline:none}
           </table>
         </div>
         <p class="intro" id="un-empty" hidden>No unassigned candidates.</p>
-        <div class="foot-links"><a href="#" id="dl-unassigned" download="unassigned.xlsx">Download unassigned.xlsx</a></div>
+        <div class="foot-links"><a href="#" id="dl-unassigned" download>Download the Unassigned file (.xlsx)</a></div>
       </div>
 
       <!-- Data review -->
@@ -781,7 +781,8 @@ function renderResults() {
   $("res-sub").textContent = [`Across ${plural(s.managers.length, "hiring manager", "hiring managers")}`,
     `${fmt(unassigned.stuck)} unassigned`, `${plural(s.held_back, "row", "rows")} held back`,
     `counted to ${s.as_of === today() ? "today" : longDate(s.as_of)}`].join(" · ");
-  $("dl-tracker").href = fileUrl(result.files["tracker.xlsx"], XLSX);
+  $("dl-tracker").href = fileUrl(result.files[s.tracker], XLSX);
+  $("dl-tracker").download = s.tracker;
   $("dl-zip").href = fileUrl(result.zip, "application/zip");
   $("dl-zip").download = result.zip_name;
 
@@ -835,7 +836,10 @@ function renderResults() {
   $("un-empty").hidden = unassigned.rows.length > 0;
   const unLink = $("dl-unassigned");
   unLink.hidden = !unassigned.file;
-  if (unassigned.file) unLink.href = fileUrl(result.files[unassigned.file], XLSX);
+  if (unassigned.file) {
+    unLink.href = fileUrl(result.files[unassigned.file], XLSX);
+    unLink.download = unassigned.file.split("/").pop();
+  }
 
   // Data review
   ui.filter = null;

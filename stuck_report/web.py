@@ -50,9 +50,10 @@ def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | N
 
         out = temp / "out"
         out.mkdir()
-        write_tracker(report, source, out / "tracker.xlsx")
+        tracker = f"Full-tracker_{as_of.isoformat()}.xlsx"
+        write_tracker(report, source, out / tracker)
         progress(3, {})
-        files = {"tracker.xlsx": (out / "tracker.xlsx").read_bytes()}
+        files = {tracker: (out / tracker).read_bytes()}
         written = {}
         for file in write_manager_files(report, out / MANAGERS_FOLDER):
             written[file.manager] = name = f"{MANAGERS_FOLDER}/{file.path.name}"
@@ -64,6 +65,7 @@ def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | N
         "file": source,
         "rows_read": report.rows_read,
         "as_of": as_of.isoformat(),
+        "tracker": tracker,
         "counts": {bucket: report.count(bucket) for bucket in BUCKETS},
         "held_back": report.count(HELD),
         "merged": report.merged,
@@ -79,7 +81,7 @@ def build_outputs(csv_bytes: bytes, filename: str, as_of: date, limits: dict | N
         "review": [{"row": i.row, "name": i.name, "problem": i.problem, "fix": i.fix, "held": i.held}
                    for i in sorted(report.issues, key=lambda i: (not i.held, i.row))],
     }
-    return PageResult(summary, files, f"follow-up-{as_of.isoformat()}.zip", zip_bytes)
+    return PageResult(summary, files, f"Follow-up_{as_of.isoformat()}.zip", zip_bytes)
 
 
 def _manager(report, manager: str, file: str) -> dict:

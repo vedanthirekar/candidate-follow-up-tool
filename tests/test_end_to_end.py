@@ -31,7 +31,7 @@ def page(path, as_of="2026-12-12", **choices):
 class Run:
     def __init__(self, result):
         self.result = result
-        self.book = load_workbook(io.BytesIO(result.files["tracker.xlsx"]))
+        self.book = load_workbook(io.BytesIO(result.files[result.summary["tracker"]]))
         self.everyone = table(self.book["All Candidates"])
         self.review = table(self.book["Data Review"])
 
@@ -41,8 +41,9 @@ class Run:
     def emails(self, sheet):
         return [r["Email"] for r in table(self.book[sheet])]
 
-    def manager_file(self, slug):
-        return load_workbook(io.BytesIO(self.result.files[f"for-managers/{slug}.xlsx"]))
+    def manager_file(self, name):
+        as_of = self.result.summary["as_of"]
+        return load_workbook(io.BytesIO(self.result.files[f"for-managers/{name}_candidates_{as_of}.xlsx"]))
 
 
 def run(path, as_of="2026-12-12", **choices):
@@ -75,7 +76,8 @@ def test_summary_for_the_page():
     assert summary["held_back"] == 9
     # Named managers only, most overdue first. Unassigned has its own entry.
     assert [(m["label"], m["stuck"], m["file"]) for m in summary["managers"]] == [
-        ("Dana Wu", 16, "for-managers/dana-wu.xlsx"), ("Mike Torres", 7, "for-managers/mike-torres.xlsx")]
+        ("Dana Wu", 16, "for-managers/Dana-Wu_candidates_2026-12-12.xlsx"),
+        ("Mike Torres", 7, "for-managers/Mike-Torres_candidates_2026-12-12.xlsx")]
     for manager in summary["managers"]:
         mine = [r for r in result.everyone if r["Result"] == "Overdue" and r["Hiring manager"] == manager["label"]]
         assert manager["oldest"] == max(r["Days waiting"] for r in mine if r["Days waiting"] is not None)
@@ -88,7 +90,7 @@ def test_summary_for_the_page():
 def test_unassigned_and_review_lists_for_the_page():
     result = run(SAMPLE)
     unassigned = result.result.summary["unassigned"]
-    assert (unassigned["stuck"], unassigned["file"]) == (9, "for-managers/unassigned.xlsx")
+    assert (unassigned["stuck"], unassigned["file"]) == (9, "for-managers/Unassigned_candidates_2026-12-12.xlsx")
     sheet = table(result.book["Unassigned"])
     assert [(u["name"], u["job"], u["days"]) for u in unassigned["rows"]] == [
         (r["Name"] or r["Email"], r["Job"], None if r["Days waiting"] == "Unknown" else r["Days waiting"]) for r in sheet]
@@ -124,19 +126,40 @@ def test_sample_on_30_november():
 
 def test_each_manager_file_carries_only_their_people():
     result = run(SAMPLE)
-    assert sorted(result.result.files) == ["for-managers/dana-wu.xlsx", "for-managers/mike-torres.xlsx",
-                                           "for-managers/unassigned.xlsx", "tracker.xlsx"]
-    for slug, manager, sheets in [("dana-wu", "Dana Wu", ["Dana Wu"]), ("mike-torres", "Mike Torres", ["Mike Torres"]),
-                                  ("unassigned", None, ["Unassigned", "Data Review"])]:
-        book = result.manager_file(slug)
+    assert sorted(result.result.files) == ["Full-tracker_2026-12-12.xlsx",
+                                           "for-managers/Dana-Wu_candidates_2026-12-12.xlsx",
+                                           "for-managers/Mike-Torres_candidates_2026-12-12.xlsx",
+                                           "for-managers/Unassigned_candidates_2026-12-12.xlsx"]
+    assert result.result.summary["tracker"] == "Full-tracker_2026-12-12.xlsx"
+    for name, manager, sheets in [("Dana-Wu", "Dana Wu", ["Dana Wu"]), ("Mike-Torres", "Mike Torres", ["Mike Torres"]),
+                                  ("Unassigned", None, ["Unassigned", "Data Review"])]:
+        book = result.manager_file(name)
         assert book.sheetnames == sheets
         expected = {r["Email"] for r in result.everyone if r["Result"] == "Overdue" and r["Hiring manager"] == manager}
         assert {r["Email"] for r in table(book[sheets[0]])} == expected
 
 
+def test_file_names_carry_the_counted_to_date():
+    result = page(SAMPLE, "2026-11-30")
+    assert result.summary["tracker"] == "Full-tracker_2026-11-30.xlsx" in result.files
+    assert result.zip_name == "Follow-up_2026-11-30.zip"
+    assert all(name.endswith("_2026-11-30.xlsx") for name in result.files)
+
+
+def test_manager_file_names_never_clash(tmp_path):
+    # All three become Dana-Wu in a file name; each manager still needs a file of their own.
+    path = tmp_path / "clash.csv"
+    path.write_text("Candidate Name,Email,Job Title,Hiring Manager,Status,Status Date,Assessment Score\n"
+                    + "".join(f"P{n},p{n}@example.com,Plumber,{m},Offer Sent,01-11-2026,\n"
+                              for n, m in enumerate(["Dana Wu", "Dána Wu", "Dana.Wu"])),
+                    encoding="utf-8")
+    names = [m["file"] for m in page(path).summary["managers"]]
+    assert len(names) == 3 and len({n.casefold() for n in names}) == 3
+
+
 def test_zip_holds_the_files():
     result = page(SAMPLE)
-    assert result.zip_name == "follow-up-2026-12-12.zip"
+    assert result.zip_name == "Follow-up_2026-12-12.zip"
     with zipfile.ZipFile(io.BytesIO(result.zip_bytes)) as archive:
         assert {n: archive.read(n) for n in archive.namelist()} == result.files
 
